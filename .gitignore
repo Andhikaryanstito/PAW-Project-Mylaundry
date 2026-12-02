@@ -21,3 +21,4 @@ Thumbs.db
 # Temp / test files
 test_*.js
 scratch/
+coverage/
