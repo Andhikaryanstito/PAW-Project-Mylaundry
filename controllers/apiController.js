@@ -16,6 +16,8 @@ const CustomerModel = require('../models/customerModel');
 const UserModel = require('../models/userModel');
 const appConfig = require('../config/appConfig');
 const db = require('../config/database');
+const { sanitizeText } = require('../middlewares/sanitizer');
+const { parseStrictInteger, MIN_PRODUCT_PRICE, MAX_PRODUCT_PRICE, MAX_ESTIMASI_JAM } = require('../middlewares/validator');
 
 class ApiController {
   /**
@@ -59,12 +61,13 @@ class ApiController {
   }
 
   /**
-   * Endpoint: GET /api/produk
-   * Mengambil dan menampilkan seluruh data produk dari database PostgreSQL
+   * Endpoint: GET /api/produk (mendukung ?q=keyword dengan parameterized query)
+   * Mengambil seluruh data produk atau hasil pencarian aman dari database PostgreSQL
    */
   static async getProduk(req, res) {
     try {
-      const products = await ProductModel.getAll();
+      const q = req.query && typeof req.query.q === 'string' ? req.query.q.trim() : '';
+      const products = q ? await ProductModel.search(q) : await ProductModel.getAll();
       return res.status(200).json(products);
     } catch (err) {
       console.error('[API ERROR] Gagal mengambil data produk:', err);
@@ -114,40 +117,41 @@ class ApiController {
     try {
       const { nama, harga, kategori, satuan, estimasi_jam, durasi_label, deskripsi, badge, icon, kode } = req.body;
 
-      if (!nama || typeof nama !== 'string' || nama.trim().length < 2) {
+      const cleanNama = typeof nama === 'string' ? sanitizeText(nama) : '';
+      if (!cleanNama || cleanNama.length < 2 || cleanNama.length > 100) {
         return res.status(400).json({
           status: 'error',
-          message: 'Nama layanan wajib diisi minimal 2 karakter.'
+          message: 'Nama layanan wajib diisi 2-100 karakter.'
         });
       }
 
-      const numHarga = parseInt(harga, 10);
-      if (isNaN(numHarga) || numHarga <= 0) {
+      const numHarga = parseStrictInteger(harga);
+      if (numHarga === null || numHarga < MIN_PRODUCT_PRICE || numHarga > MAX_PRODUCT_PRICE) {
         return res.status(400).json({
           status: 'error',
-          message: 'Harga layanan harus berupa angka positif lebih dari 0 (contoh: 8000).'
+          message: `Harga layanan harus berupa angka bulat antara Rp ${MIN_PRODUCT_PRICE.toLocaleString('id-ID')} - Rp ${MAX_PRODUCT_PRICE.toLocaleString('id-ID')}.`
         });
       }
 
-      const numEstimasi = parseInt(estimasi_jam || 24, 10);
-      if (isNaN(numEstimasi) || numEstimasi <= 0) {
+      const numEstimasi = parseStrictInteger(estimasi_jam === undefined || estimasi_jam === '' ? 24 : estimasi_jam);
+      if (numEstimasi === null || numEstimasi <= 0 || numEstimasi > MAX_ESTIMASI_JAM) {
         return res.status(400).json({
           status: 'error',
-          message: 'Estimasi durasi pengerjaan harus berupa angka jam positif (contoh: 24).'
+          message: `Estimasi durasi pengerjaan harus berupa angka jam positif (1 - ${MAX_ESTIMASI_JAM} jam).`
         });
       }
 
       const newProduct = await ProductModel.create({
-        nama: nama.trim(),
+        nama: cleanNama,
         harga: numHarga,
         kategori: kategori || 'Kiloan',
-        satuan: satuan ? satuan.trim() : 'kg',
+        satuan: satuan ? sanitizeText(satuan) : 'kg',
         estimasi_jam: numEstimasi,
-        durasi_label: durasi_label ? durasi_label.trim() : `${numEstimasi} Jam`,
-        deskripsi: deskripsi ? deskripsi.trim() : '',
-        badge: badge ? badge.trim() : '',
+        durasi_label: durasi_label ? sanitizeText(durasi_label) : `${numEstimasi} Jam`,
+        deskripsi: deskripsi ? sanitizeText(deskripsi) : '',
+        badge: badge ? sanitizeText(badge) : '',
         icon: icon || '🧺',
-        kode: kode || undefined
+        kode: kode ? sanitizeText(kode) : undefined
       });
 
       return res.status(201).json({
@@ -441,9 +445,10 @@ class ApiController {
    * Endpoint Tambahan: GET /api/pelanggan
    */
   static async getPelanggan(req, res) {
-    const { q } = req.query;
-    if (q) {
-      return res.status(200).json(CustomerModel.search(q));
+    const { q } = req.query || {};
+    if (q && typeof q === 'string' && q.trim()) {
+      const results = await CustomerModel.searchFromDb(q.trim());
+      return res.status(200).json(results);
     }
     const custs = await CustomerModel.getAllFromDb();
     return res.status(200).json(custs);
@@ -529,9 +534,9 @@ class ApiController {
     });
     if (!updated) return res.status(404).json({ status: 'error', message: 'User tidak ditemukan.' });
 
-    // Update session cookie
+    // Update session cookie (HttpOnly mencegah pembacaan cookie oleh script XSS)
     const sessionData = encodeURIComponent(JSON.stringify(updated));
-    res.setHeader('Set-Cookie', `mylaundry_session=${sessionData}; Path=/; Max-Age=${7 * 24 * 3600}; SameSite=Lax`);
+    res.setHeader('Set-Cookie', `mylaundry_session=${sessionData}; Path=/; Max-Age=${7 * 24 * 3600}; HttpOnly; SameSite=Lax`);
 
     return res.status(200).json({ status: 'success', message: 'Profil kasir berhasil diperbarui.', data: updated });
   }
