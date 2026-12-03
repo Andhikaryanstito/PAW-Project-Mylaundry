@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+
+  <!-- Top Header -->
+  <header class="bg-gradient-to-r from-teal-900 via-teal-800 to-emerald-800 text-white shadow-md">
+    <div class="max-w-6xl mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/25 flex items-center justify-center text-2xl">🛡️</div>
+        <div>
+          <span class="text-[10px] font-extrabold uppercase tracking-widest text-teal-200">PPAW TI503P — Tugas Praktikum 12</span>
+          <h1 class="text-xl font-black tracking-tight">Security Testing Lab — MyLaundry POS</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition">
+          ← Kembali ke Dashboard POS
+        </a>
+        <a href="/login" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold transition">
+          Halaman Login
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-6 py-8 space-y-8">
+
+    <!-- ============================================================ -->
+    <!-- 1. PENGUJIAN HTML ESCAPING: <%= %> vs <%- %>                 -->
+    <!-- ============================================================ -->
+    <section id="section-escaping" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-6 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-300 uppercase">Pengujian 3 — HTML Escaping</span>
+          <h2 class="text-lg font-black text-slate-900 mt-1">Perbandingan Output EJS: Auto-Escape (<code>&lt;%= %&gt;</code>) vs Raw HTML (<code>&lt;%- %&gt;</code>)</h2>
+        </div>
+        <span class="text-[11px] font-mono text-slate-500 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+          Environment: <strong><%= appConfig.env %></strong>
+        </span>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <form method="GET" action="/security-lab#section-escaping" class="space-y-3">
+          <label class="block text-xs font-bold text-slate-700">Payload Pengujian HTML Escaping:</label>
+          <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" name="escapeInput" value="<%= escapeInput %>" class="flex-1 px-4 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50 focus:bg-white focus:border-teal-700 focus:outline-none">
+            <input type="hidden" name="sanitizeInput" value="<%= sanitizeInput %>">
+            <input type="hidden" name="htmlSanitizeInput" value="<%= htmlSanitizeInput %>">
+            <label class="inline-flex items-center space-x-2 px-3 py-2 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-800 cursor-pointer">
+              <input type="checkbox" name="showRaw" value="1" <%= allowRawDemo ? 'checked' : '' %> class="rounded text-rose-600">
+              <span>Aktifkan Demo Raw HTML (Lokal)</span>
+            </label>
+            <button type="submit" class="px-5 py-2.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-extrabold transition cursor-pointer">
+              Uji Output EJS
+            </button>
+          </div>
+        </form>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <!-- Auto-Escape <%= %> -->
+          <div class="rounded-2xl border-2 border-emerald-300 bg-emerald-50/40 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-emerald-900">1. Auto-Escape — <code>&lt;%= escapeInput %&gt;</code></h3>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-emerald-200 text-emerald-950">AMAN (DEFAULT)</span>
+            </div>
+            <p class="text-[11px] text-emerald-800">Karakter HTML di-escape otomatis oleh EJS sehingga ditampilkan sebagai teks mentah, bukan elemen DOM.</p>
+            <div id="output-auto-escape" class="bg-white border border-emerald-200 rounded-xl p-4 font-mono text-sm text-slate-900 break-words">
+              <%= escapeInput %>
+            </div>
+          </div>
+
+          <!-- Raw HTML <%- %> -->
+          <div class="rounded-2xl border-2 border-rose-300 bg-rose-50/40 p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-black text-rose-900">2. Raw HTML — <code>&lt;%- escapeInput %&gt;</code></h3>
+              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-rose-200 text-rose-950">RENTAN (XSS)</span>
+            </div>
+            <p class="text-[11px] text-rose-800">Output dirender sebagai HTML mentah. Tag <code>&lt;b&gt;</code> menjadi tebal dan elemen <code>&lt;img onerror=...&gt;</code> diproses oleh browser.</p>
+            <div id="output-raw-html" class="bg-white border border-rose-200 rounded-xl p-4 text-sm text-slate-900 break-words">
+              <% if (allowRawDemo) { %>
+                <%- escapeInput %>
+              <% } else { %>
+                <span class="text-xs text-slate-500 italic">Mode demonstrasi Raw HTML nonaktif secara default demi keamanan. Centang "Aktifkan Demo Raw HTML (Lokal)" lalu klik "Uji Output EJS" untuk melihat perbandingan lokal.</span>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 2. PENGUJIAN SANITASI INPUT (SEBELUM vs SESUDAH)             -->
+    <!-- ============================================================ -->
+    <section id="section-sanitization" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-6 border-b border-slate-200 bg-slate-50">
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-300 uppercase">Pengujian 2 — Input Sanitization</span>
+        <h2 class="text-lg font-black text-slate-900 mt-1">Perbandingan Input Sebelum dan Sesudah Sanitasi Server-Side (<code>middlewares/sanitizer.js</code>)</h2>
+      </div>
+
+      <div class="p-6 space-y-5">
+        <form method="GET" action="/security-lab#section-sanitization" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <input type="hidden" name="escapeInput" value="<%= escapeInput %>">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Skenario A: Teks dengan spasi depan &amp; belakang</label>
+            <input type="text" name="sanitizeInput" value="<%= sanitizeInput %>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50">
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Skenario B: Teks dengan simbol / tag HTML</label>
+            <input type="text" name="htmlSanitizeInput" value="<%= htmlSanitizeInput %>" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 font-mono text-xs bg-slate-50">
+          </div>
+          <div class="md:col-span-2 flex justify-end">
+            <button type="submit" class="px-5 py-2.5 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-extrabold transition cursor-pointer">
+              Proses Sanitasi Server-Side
+            </button>
+          </div>
+        </form>
+
+        <div class="overflow-x-auto rounded-2xl border border-slate-200">
+          <table class="w-full text-left text-xs">
+            <thead class="bg-slate-800 text-white uppercase text-[11px]">
+              <tr>
+                <th class="py-3 px-4">Skenario</th>
+                <th class="py-3 px-4">Input Mentah (Sebelum Sanitasi)</th>
+                <th class="py-3 px-4">Panjang Awal</th>
+                <th class="py-3 px-4">Hasil <code>sanitizeText()</code> (Sesudah Sanitasi)</th>
+                <th class="py-3 px-4">Panjang Akhir</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200 font-mono">
+              <tr class="bg-white">
+                <td class="py-3 px-4 font-sans font-bold text-slate-800">Spasi Berlebih</td>
+                <td class="py-3 px-4 text-rose-700 bg-rose-50/60">"<%= sanitizeInput %>"</td>
+                <td class="py-3 px-4 text-center"><%= sanitizeInput.length %></td>
+                <td class="py-3 px-4 text-emerald-800 font-bold bg-emerald-50/60">"<%= sanitizedSpaceResult %>"</td>
+                <td class="py-3 px-4 text-center font-bold text-emerald-700"><%= sanitizedSpaceResult.length %></td>
+              </tr>
+              <tr class="bg-white">
+                <td class="py-3 px-4 font-sans font-bold text-slate-800">Markup HTML</td>
+                <td class="py-3 px-4 text-rose-700 bg-rose-50/60">"<%= htmlSanitizeInput %>"</td>
+                <td class="py-3 px-4 text-center"><%= htmlSanitizeInput.length %></td>
+                <td class="py-3 px-4 text-emerald-800 font-bold bg-emerald-50/60">"<%= sanitizedHtmlResult %>"</td>
+                <td class="py-3 px-4 text-center font-bold text-emerald-700"><%= sanitizedHtmlResult.length %></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- 3. PENGUJIAN VALIDASI INPUT SERVER-SIDE (BYPASS FRONTEND)    -->
+    <!-- ============================================================ -->
+    <section id="section-validation" class="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+      <div class="p-6 border-b border-slate-200 bg-slate-50">
+        <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-teal-100 text-teal-900 border border-teal-300 uppercase">Pengujian 1 — Server-Side Validation</span>
+        <h2 class="text-lg font-black text-slate-900 mt-1">Uji Bypass Validasi Frontend langsung ke <code>POST /api/produk</code></h2>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="runValidationTest('huge_number')" class="px-3.5 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold cursor-pointer">
+            1. Angka Sangat Besar (9999999999999)
+          </button>
+          <button type="button" onclick="runValidationTest('missing_field')" class="px-3.5 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold cursor-pointer">
+            2. Field Kurang Satu (Harga Kosong)
+          </button>
+          <button type="button" onclick="runValidationTest('wrong_type')" class="px-3.5 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-300 text-purple-900 text-xs font-bold cursor-pointer">
+            3. Tipe Data Tidak Sesuai ("seribu rupiah")
+          </button>
+          <button type="button" onclick="runValidationTest('empty_all')" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 text-xs font-bold cursor-pointer">
+            4. Input Kosong Langsung ({})
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <p class="text-xs font-bold text-slate-600 mb-1.5">Request Body yang Dikirim ke Server (Bypass HTML <code>required/min</code>):</p>
+            <pre id="val-request-box" class="bg-slate-900 text-amber-300 rounded-2xl p-4 text-xs overflow-x-auto min-h-[140px]">// Klik salah satu tombol skenario di atas...</pre>
+          </div>
+          <div>
+            <p class="text-xs font-bold text-slate-600 mb-1.5">Respons Backend (<code>middlewares/validator.js</code>):</p>
+            <pre id="val-response-box" class="bg-slate-900 text-emerald-300 rounded-2xl p-4 text-xs overflow-x-auto min-h-[140px]">// Status HTTP dan pesan validasi server akan tampil di sini...</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const TEST_CASES = {
+      huge_number: {
+        nama: 'Cuci Sultan Express',
+        kategori: 'Kiloan',
+        harga: 9999999999999,
+        estimasi_jam: 24
+      },
+      missing_field: {
+        nama: 'Cuci Karpet Masjid',
+        kategori: 'Satuan',
+        estimasi_jam: 48
+      },
+      wrong_type: {
+        nama: 'Cuci Sepatu Kanvas',
+        kategori: 'Treatment',
+        harga: 'seribu rupiah',
+        estimasi_jam: 'dua puluh jam'
+      },
+      empty_all: {}
+    };
+
+    async function runValidationTest(key) {
+      const payload = TEST_CASES[key];
+      const reqBox = document.getElementById('val-request-box');
+      const resBox = document.getElementById('val-response-box');
+
+      reqBox.textContent = 'POST /api/produk\nContent-Type: application/json\n\n' + JSON.stringify(payload, null, 2);
+      resBox.textContent = 'Mengirim request langsung ke backend...';
+
+      try {
+        const res = await fetch('/api/produk', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        resBox.textContent = `HTTP ${res.status} ${res.statusText}\n\n` + JSON.stringify(data, null, 2);
+      } catch (err) {
+        resBox.textContent = 'Error: ' + err.message;
+      }
+    }
+  </script>
+</body>
+</html>

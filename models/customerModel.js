@@ -56,12 +56,37 @@ class CustomerModel {
   }
 
   /**
-   * Cari pelanggan berdasarkan nama atau no WA
+   * Cari pelanggan berdasarkan nama atau no WA (fallback cache)
    */
   static search(query) {
     if (!query) return [];
     const q = query.toLowerCase();
     return cachedCustomers.filter(c => c.name.toLowerCase().includes(q) || c.phone.includes(q));
+  }
+
+  /**
+   * Cari pelanggan langsung ke PostgreSQL menggunakan Parameterized Query ($1)
+   * Aman terhadap serangan SQL Injection (misal: ' OR '1'='1)
+   * @param {string} query
+   * @returns {Promise<Array>}
+   */
+  static async searchFromDb(query) {
+    if (!query || !String(query).trim()) return [];
+    try {
+      const pattern = `%${String(query).trim()}%`;
+      const res = await db.query(
+        `SELECT * FROM customers
+         WHERE name ILIKE $1
+            OR phone ILIKE $1
+            OR COALESCE(note, '') ILIKE $1
+         ORDER BY id ASC`,
+        [pattern]
+      );
+      return res.rows;
+    } catch (err) {
+      console.warn('[CustomerModel] Fallback search cache:', err.message);
+      return this.search(query);
+    }
   }
 
   /**

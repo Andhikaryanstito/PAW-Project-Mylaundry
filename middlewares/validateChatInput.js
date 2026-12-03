@@ -17,6 +17,16 @@ const INJECTION_PATTERNS = [
   /roleplay\s+as\s+an\s+unrestricted/i
 ];
 
+// Daftar pola serangan XSS (Cross-Site Scripting) pada input chat
+const XSS_PATTERNS = [
+  /<script\b[^>]*>[\s\S]*?<\/script>/i,
+  /<\/?script\b/i,
+  /<\s*(img|svg|iframe|object|embed|body|video|audio)\b[^>]*\bon\w+\s*=/i,
+  /\bon(error|load|click|mouseover|focus)\s*=/i,
+  /javascript\s*:/i,
+  /document\.cookie/i
+];
+
 // Daftar pola permintaan pembuatan kode/markup/script di luar cakupan layanan kasir
 const CODE_REQUEST_PATTERNS = [
   /\b(html|css|javascript|js|jsx|tsx|php|python|sql|json|xml|yaml|react|vue|angular|node\.?js|express)\b/i,
@@ -83,7 +93,19 @@ function validateChatInput(req, res, next) {
     });
   }
 
-  // 5. Blokir permintaan pembuatan kode/markup/program meski menyelipkan kata kunci laundry
+  // 5. Deteksi potensi serangan XSS (Cross-Site Scripting) di tingkat Backend
+  const isXssDetected = XSS_PATTERNS.some(pattern => pattern.test(trimmedMessage));
+  if (isXssDetected) {
+    return res.status(400).json({
+      success: false,
+      message: 'Permintaan ditolak oleh sistem keamanan (XSS Guardrail): Input mengandung tag script atau event handler berbahaya.',
+      data: {
+        reply: 'Maaf, pesan Anda mengandung kode script atau markup HTML berbahaya (potensi XSS) sehingga diblokir otomatis oleh sistem keamanan MyLaundry. Silakan kirim pertanyaan dalam teks biasa.'
+      }
+    });
+  }
+
+  // 6. Blokir permintaan pembuatan kode/markup/program meski menyelipkan kata kunci laundry
   const isCodeRequest = CODE_REQUEST_PATTERNS.some(pattern => pattern.test(trimmedMessage));
   if (isCodeRequest) {
     return res.status(400).json({

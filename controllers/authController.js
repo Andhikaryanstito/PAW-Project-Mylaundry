@@ -47,9 +47,9 @@ class AuthController {
       });
     }
 
-    // Set Cookie Session (berlaku 7 hari)
+    // Set Cookie Session (berlaku 7 hari, HttpOnly mencegah pencurian cookie via XSS)
     const sessionData = encodeURIComponent(JSON.stringify(authResult.user));
-    res.setHeader('Set-Cookie', `mylaundry_session=${sessionData}; Path=/; Max-Age=${7 * 24 * 3600}; SameSite=Lax`);
+    res.setHeader('Set-Cookie', `mylaundry_session=${sessionData}; Path=/; Max-Age=${7 * 24 * 3600}; HttpOnly; SameSite=Lax`);
 
     return res.redirect('/');
   }
@@ -59,7 +59,7 @@ class AuthController {
    */
   static logout(req, res) {
     // Hapus cookie dengan Max-Age=0
-    res.setHeader('Set-Cookie', 'mylaundry_session=; Path=/; Max-Age=0; SameSite=Lax');
+    res.setHeader('Set-Cookie', 'mylaundry_session=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax');
     return res.redirect('/login?message=logout_success');
   }
 }

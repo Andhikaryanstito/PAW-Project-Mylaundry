@@ -14,11 +14,13 @@
 require('dotenv').config();
 const express = require('express');
 const path = require('path');
+const helmet = require('helmet');
 
 // 1. Import Konfigurasi, Database, Middleware, dan Routes
 const appConfig = require('./config/appConfig');
 const db = require('./config/database');
 const requestLogger = require('./middlewares/logger');
+const { globalLimiter } = require('./middlewares/rateLimiter');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
 const webRoutes = require('./routes/webRoutes');
@@ -27,19 +29,42 @@ const webRoutes = require('./routes/webRoutes');
 const app = express();
 const PORT = appConfig.port;
 
+// 2b. Security Headers & Content Security Policy (CSP) - PPAW Week 12
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.tailwindcss.com'],
+        scriptSrcAttr: ["'unsafe-inline'"],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        connectSrc: ["'self'"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'self'"]
+      }
+    }
+  })
+);
+
 // 3. Konfigurasi View Engine (EJS)
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, 'views'));
 
-// 4. Pasang Built-in Middleware Express (JSON & URL-Encoded body parser)
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// 4. Pasang Built-in Middleware Express (JSON & URL-Encoded body parser dengan batas ukuran)
+app.use(express.json({ limit: '100kb' }));
+app.use(express.urlencoded({ extended: true, limit: '100kb' }));
 
 // 5. Pasang Static Files
 app.use(express.static(path.join(__dirname, 'public')));
 
 // 6. Pasang Custom Middleware Logger (Wajib Tugas Week 7 & 8)
 app.use(requestLogger);
+
+// 6b. Pasang Rate Limiter Global untuk endpoint /api (PPAW Week 12)
+app.use('/api', globalLimiter);
 
 // 7. Mendaftarkan Routing Aplikasi
 // Endpoint REST API CRUD (/api/status, /api/produk, dll.)

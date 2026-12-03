@@ -318,10 +318,26 @@
             </p>
           </div>
 
-          <button type="button" onclick="openAddProductModal()" class="px-4 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-xs flex-shrink-0 self-start sm:self-auto cursor-pointer">
-            <span>+ Tambah Layanan Baru</span>
-          </button>
+          <div class="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <!-- Pencarian Produk PostgreSQL (Parameterized Query - Anti SQL Injection) -->
+            <form id="product-search-form" onsubmit="searchProductsFromDb(event)" class="flex items-center gap-1.5">
+              <div class="relative">
+                <span class="absolute inset-y-0 left-0 pl-2.5 flex items-center pointer-events-none text-slate-400 text-xs">🔍</span>
+                <input type="text" id="product-search-input" placeholder="Cari layanan di DB..." class="pl-8 pr-3 py-2 text-xs rounded-xl bg-white border border-slate-300 focus:border-teal-700 focus:ring-2 focus:ring-teal-500/20 font-medium w-48 sm:w-56">
+              </div>
+              <button type="submit" id="btn-product-search" class="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-bold transition shadow-xs cursor-pointer">
+                Cari
+              </button>
+              <button type="button" id="btn-product-search-reset" onclick="resetProductSearch()" class="hidden px-2.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-xl text-xs font-bold transition cursor-pointer">
+                Reset
+              </button>
+            </form>
+            <button type="button" onclick="openAddProductModal()" class="px-4 py-2 bg-teal-800 hover:bg-teal-900 text-white rounded-xl text-xs font-black transition flex items-center space-x-1.5 shadow-xs flex-shrink-0 cursor-pointer">
+              <span>+ Tambah Layanan Baru</span>
+            </button>
+          </div>
         </div>
+        <div id="product-search-status" class="hidden px-5 py-2.5 bg-teal-50/80 border-b border-teal-200 text-xs text-teal-900 font-semibold flex items-center justify-between"></div>
 
         <div class="overflow-x-auto">
           <table class="w-full text-left text-xs">
@@ -336,7 +352,7 @@
                 <th class="py-3 px-4 text-center">Aksi CRUD</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-100 font-medium">
+            <tbody id="products-table-body" class="divide-y divide-slate-100 font-medium">
               <% products.forEach((pkg) => { %>
                 <tr class="hover:bg-slate-50 transition" id="row-product-<%= pkg.id %>">
                   <td class="py-3 px-4 text-center font-mono font-bold text-slate-500"><%= pkg.id %></td>
@@ -1620,9 +1636,142 @@ Terima kasih sudah mempercayakan cucian Anda kepada kami!
 
 <!-- CLIENT-SIDE JAVASCRIPT & STATE MANAGEMENT -->
 <script>
-  const backendProducts = <%- JSON.stringify(products) %>;
-  const backendCustomers = <%- JSON.stringify(customers) %>;
-  let orderList = <%- JSON.stringify(orders) %>;
+  const backendProducts = <%- (typeof safeJson === 'function') ? safeJson(products) : JSON.stringify(products).replace(/</g, '\\u003c') %>;
+  const backendCustomers = <%- (typeof safeJson === 'function') ? safeJson(customers) : JSON.stringify(customers).replace(/</g, '\\u003c') %>;
+  let orderList = <%- (typeof safeJson === 'function') ? safeJson(orders) : JSON.stringify(orders).replace(/</g, '\\u003c') %>;
+
+  // Helper HTML Escaping di Frontend untuk mencegah DOM-based XSS
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#x27;');
+  }
+
+  // Pencarian Produk langsung ke PostgreSQL (Parameterized Query - Uji SQL Injection)
+  async function searchProductsFromDb(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    const input = document.getElementById('product-search-input');
+    const statusBox = document.getElementById('product-search-status');
+    const resetBtn = document.getElementById('btn-product-search-reset');
+    const tbody = document.getElementById('products-table-body');
+    if (!input || !tbody) return;
+
+    const keyword = input.value.trim();
+    if (!keyword) {
+      return resetProductSearch();
+    }
+
+    try {
+      const res = await fetch('/api/produk?q=' + encodeURIComponent(keyword));
+      const data = await res.json();
+
+      if (!res.ok) {
+        showToast(data.message || 'Gagal mencari produk.', 'error');
+        return;
+      }
+
+      if (resetBtn) resetBtn.classList.remove('hidden');
+      if (statusBox) {
+        statusBox.classList.remove('hidden');
+        statusBox.textContent = `Hasil pencarian PostgreSQL (Parameterized Query) untuk "${keyword}": ditemukan ${data.length} layanan.`;
+      }
+
+      renderProductsTableRows(data, keyword);
+    } catch (err) {
+      showToast('Error koneksi pencarian produk: ' + err.message, 'error');
+    }
+  }
+
+  async function resetProductSearch() {
+    const input = document.getElementById('product-search-input');
+    const statusBox = document.getElementById('product-search-status');
+    const resetBtn = document.getElementById('btn-product-search-reset');
+    if (input) input.value = '';
+    if (statusBox) statusBox.classList.add('hidden');
+    if (resetBtn) resetBtn.classList.add('hidden');
+    try {
+      const res = await fetch('/api/produk');
+      const data = await res.json();
+      if (res.ok && Array.isArray(data)) {
+        renderProductsTableRows(data, '');
+      }
+    } catch (err) {
+      renderProductsTableRows(backendProducts, '');
+    }
+  }
+
+  function renderProductsTableRows(list, keyword) {
+    const tbody = document.getElementById('products-table-body');
+    if (!tbody) return;
+
+    if (!Array.isArray(list) || list.length === 0) {
+      tbody.innerHTML = '';
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 7;
+      td.className = 'py-8 px-4 text-center text-slate-500 text-xs font-semibold';
+      td.textContent = keyword
+        ? `Tidak ada layanan yang cocok dengan kata kunci "${keyword}". (Query aman terhadap SQL Injection)`
+        : 'Belum ada data layanan di database.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
+    tbody.innerHTML = list.map(pkg => `
+      <tr class="hover:bg-slate-50 transition" id="row-product-${escapeHtml(pkg.id)}">
+        <td class="py-3 px-4 text-center font-mono font-bold text-slate-500">${escapeHtml(pkg.id)}</td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <div class="flex items-center space-x-2.5">
+            <span class="text-xl">${escapeHtml(pkg.icon || '🧺')}</span>
+            <div>
+              <p class="font-black text-slate-900 leading-tight">${escapeHtml(pkg.nama)}</p>
+              <p class="text-[10px] text-slate-500 font-mono mt-0.5">${escapeHtml(pkg.kode)}</p>
+            </div>
+          </div>
+        </td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+            ${escapeHtml(pkg.kategori || 'Kiloan')}
+          </span>
+        </td>
+        <td class="py-3 px-4 font-mono font-black text-teal-800 text-sm whitespace-nowrap">
+          Rp ${Number(pkg.harga || 0).toLocaleString('id-ID')}<span class="text-[10px] font-normal text-slate-500">/${escapeHtml(pkg.satuan || 'kg')}</span>
+        </td>
+        <td class="py-3 px-4 text-slate-700 font-bold whitespace-nowrap">
+          ${escapeHtml(pkg.durasi_label || (pkg.estimasi_jam + ' Jam'))}
+        </td>
+        <td class="py-3 px-4 whitespace-nowrap">
+          ${pkg.badge
+            ? `<span class="px-2 py-0.5 rounded text-[10px] font-black bg-teal-50 text-teal-900 border border-teal-200">${escapeHtml(pkg.badge)}</span>`
+            : '<span class="text-slate-400 text-[11px]">-</span>'}
+        </td>
+        <td class="py-3 px-4 text-center whitespace-nowrap">
+          <div class="flex items-center justify-center space-x-1.5">
+            <button type="button" class="btn-edit-prod px-2.5 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-800 rounded-lg text-xs font-bold transition border border-amber-200 flex items-center space-x-1 shadow-2xs cursor-pointer" data-id="${escapeHtml(pkg.id)}">
+              <span>✏️ Edit</span>
+            </button>
+            <button type="button" class="btn-del-prod px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-800 rounded-lg text-xs font-bold transition border border-rose-200 flex items-center space-x-1 shadow-2xs cursor-pointer" data-id="${escapeHtml(pkg.id)}">
+              <span>🗑️ Hapus</span>
+            </button>
+          </div>
+        </td>
+      </tr>
+    `).join('');
+
+    list.forEach(pkg => {
+      const row = document.getElementById('row-product-' + pkg.id);
+      if (!row) return;
+      const editBtn = row.querySelector('.btn-edit-prod');
+      const delBtn = row.querySelector('.btn-del-prod');
+      if (editBtn) editBtn.addEventListener('click', () => openEditProductModal(pkg));
+      if (delBtn) delBtn.addEventListener('click', () => confirmDeleteProduct(pkg.id, pkg.nama));
+    });
+  }
   
   let currentFilter = 'all';
   let isRaining = false;
@@ -1713,45 +1862,50 @@ Terima kasih sudah mempercayakan cucian Anda kepada kami!
       <td class="py-3.5 px-4 whitespace-nowrap">
         <div class="flex items-center space-x-3">
           <div class="w-8 h-8 rounded-full bg-teal-100 text-teal-900 flex items-center justify-center font-black text-xs shadow-2xs">
-            ${initials}
+            ${escapeHtml(initials)}
           </div>
           <div>
-            <p class="font-bold text-slate-900 leading-snug">${cust.name}</p>
-            <p class="text-[10px] text-slate-400 font-mono">ID: ${cust.id}</p>
+            <p class="font-bold text-slate-900 leading-snug">${escapeHtml(cust.name)}</p>
+            <p class="text-[10px] text-slate-400 font-mono">ID: ${escapeHtml(cust.id)}</p>
           </div>
         </div>
       </td>
       <td class="py-3.5 px-4 font-mono font-bold text-slate-800 whitespace-nowrap">
-        ${cust.phone}
+        ${escapeHtml(cust.phone)}
       </td>
       <td class="py-3.5 px-4 text-slate-600">
-        ${cust.address || 'Pelanggan Sekitar Cabang Bantul'}
+        ${escapeHtml(cust.address || 'Pelanggan Sekitar Cabang Bantul')}
       </td>
       <td class="py-3.5 px-4">
         ${cust.note 
           ? `<span class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] bg-amber-50 text-amber-900 border border-amber-200 font-medium">
-               📝 ${cust.note}
+               📝 ${escapeHtml(cust.note)}
              </span>`
           : '<span class="text-slate-400 text-xs">Pakaian harian reguler</span>'
         }
       </td>
       <td class="py-3.5 px-4 text-center whitespace-nowrap">
         <div class="flex items-center justify-center gap-1.5 flex-wrap">
-          <button onclick="directWhatsAppCustomer('${cust.phone}', \`${cust.name}\`)" title="Kirim Chat WhatsApp" class="px-2 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white rounded-lg transition border border-emerald-300 text-[10px] font-bold cursor-pointer">
+          <button type="button" class="btn-crm-wa px-2 py-1 bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white rounded-lg transition border border-emerald-300 text-[10px] font-bold cursor-pointer" title="Kirim Chat WhatsApp">
             💬 WA
           </button>
-          <button onclick="autofillOrderForCustomer(\`${cust.name}\`, '${cust.phone}')" title="Buatkan Order Masuk" class="px-2 py-1 bg-slate-100 hover:bg-teal-800 text-slate-700 hover:text-white rounded-lg transition border border-slate-200 text-[10px] font-bold cursor-pointer">
+          <button type="button" class="btn-crm-order px-2 py-1 bg-slate-100 hover:bg-teal-800 text-slate-700 hover:text-white rounded-lg transition border border-slate-200 text-[10px] font-bold cursor-pointer" title="Buatkan Order Masuk">
             + Order
           </button>
-          <button onclick="bukaModalEditPelanggan('${cust.id}', \`${cust.name}\`, '${cust.phone}', \`${cust.note || ''}\`)" title="Edit Data Pelanggan" class="px-2 py-1 bg-amber-50 hover:bg-amber-200 text-amber-800 rounded-lg transition border border-amber-200 text-[10px] font-bold cursor-pointer">
+          <button type="button" class="btn-crm-edit px-2 py-1 bg-amber-50 hover:bg-amber-200 text-amber-800 rounded-lg transition border border-amber-200 text-[10px] font-bold cursor-pointer" title="Edit Data Pelanggan">
             ✏️ Edit
           </button>
-          <button onclick="hapusPelanggan('${cust.id}', \`${cust.name}\`)" title="Hapus Pelanggan" class="px-2 py-1 bg-rose-50 hover:bg-rose-200 text-rose-700 rounded-lg transition border border-rose-200 text-[10px] font-bold cursor-pointer">
+          <button type="button" class="btn-crm-del px-2 py-1 bg-rose-50 hover:bg-rose-200 text-rose-700 rounded-lg transition border border-rose-200 text-[10px] font-bold cursor-pointer" title="Hapus Pelanggan">
             🗑️ Hapus
           </button>
         </div>
       </td>
     `;
+
+    tr.querySelector('.btn-crm-wa').addEventListener('click', () => directWhatsAppCustomer(cust.phone, cust.name));
+    tr.querySelector('.btn-crm-order').addEventListener('click', () => autofillOrderForCustomer(cust.name, cust.phone));
+    tr.querySelector('.btn-crm-edit').addEventListener('click', () => bukaModalEditPelanggan(cust.id, cust.name, cust.phone, cust.note || ''));
+    tr.querySelector('.btn-crm-del').addEventListener('click', () => hapusPelanggan(cust.id, cust.name));
 
     tbody.appendChild(tr);
 
@@ -1833,8 +1987,8 @@ Terima kasih sudah mempercayakan cucian Anda kepada kami!
       item.className = "p-2.5 hover:bg-teal-50 cursor-pointer flex justify-between items-center transition";
       item.innerHTML = `
         <div>
-          <p class="font-extrabold text-slate-900">${c.name}</p>
-          <p class="text-[10px] text-slate-600 font-mono">${c.phone} ${c.note || ''}</p>
+          <p class="font-extrabold text-slate-900">${escapeHtml(c.name)}</p>
+          <p class="text-[10px] text-slate-600 font-mono">${escapeHtml(c.phone)} ${escapeHtml(c.note || '')}</p>
         </div>
         <span class="text-[10px] bg-teal-100 text-teal-800 font-black px-2 py-0.5 rounded">Pilih</span>
       `;
@@ -2223,21 +2377,21 @@ Terima kasih sudah mempercayakan cucian Anda kepada kami!
 
     tr.innerHTML = `
       <td class="py-3.5 px-4 font-mono font-extrabold text-teal-800 whitespace-nowrap">
-        ${order.id}
+        ${escapeHtml(order.id)}
       </td>
       <td class="py-3.5 px-4 whitespace-nowrap">
-        <p class="font-extrabold text-slate-900 leading-snug">${order.name}</p>
-        <p class="text-[11px] font-mono text-slate-500 font-semibold mt-0.5">${order.phone}</p>
+        <p class="font-extrabold text-slate-900 leading-snug">${escapeHtml(order.name)}</p>
+        <p class="text-[11px] font-mono text-slate-500 font-semibold mt-0.5">${escapeHtml(order.phone)}</p>
       </td>
       <td class="py-3.5 px-4 whitespace-nowrap">
-        <p class="font-extrabold text-slate-900 leading-snug">${order.packageName}</p>
+        <p class="font-extrabold text-slate-900 leading-snug">${escapeHtml(order.packageName)}</p>
         <p class="text-[11px] text-slate-600 mt-0.5">
-          <span class="font-bold text-slate-800">${order.weight} Kg</span> • 
+          <span class="font-bold text-slate-800">${escapeHtml(order.weight)} Kg</span> • 
           <span class="font-mono text-teal-800 font-black">Rp ${(order.price || 0).toLocaleString('id-ID')}</span>
         </p>
       </td>
       <td class="py-3.5 px-4 whitespace-nowrap text-slate-700 font-semibold">
-        ${order.readyTime}
+        ${escapeHtml(order.readyTime)}
       </td>
       <td class="py-3.5 px-4 whitespace-nowrap">
         <button onclick="cycleStatus('${order.id}')" title="Klik untuk ubah status pengerjaan" class="badge-processing px-3 py-1 rounded-full text-[11px] font-extrabold inline-flex items-center space-x-1.5 transition hover:scale-105 shadow-2xs">
@@ -2431,8 +2585,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
 
   function formatMarkdown(text) {
     if (!text) return '';
-    let formatted = text
-      .replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    let formatted = escapeHtml(text)
       .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
       .replace(/\*(.*?)\*/g, '<em>$1</em>')
       .replace(/`(.*?)`/g, '<code class="bg-slate-100 text-rose-600 px-1 py-0.5 rounded text-[11px] font-mono">$1</code>')
@@ -2513,7 +2666,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
             <span>Anda (Kasir)</span>
             <span>${timeNow}</span>
           </div>
-          <p class="leading-relaxed whitespace-pre-wrap">${rawText.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</p>
+          <p class="leading-relaxed whitespace-pre-wrap">${escapeHtml(rawText)}</p>
         </div>
         <div class="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 shadow-xs">
           SA
@@ -2636,12 +2789,12 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
         appendChatMessage('bot', formatMarkdown(replyText));
       } else {
         const errMsg = result.data?.data?.reply || result.data?.message || 'Gagal memproses pesan.';
-        appendChatMessage('bot', `<span class="text-rose-600 font-bold">⚠️ ${errMsg}</span>`);
+        appendChatMessage('bot', `<span class="text-rose-600 font-bold">⚠️ ${escapeHtml(errMsg)}</span>`);
       }
     } catch (err) {
       const loadingEl = document.getElementById(loadingId);
       if (loadingEl) loadingEl.remove();
-      appendChatMessage('bot', `<span class="text-rose-600 font-bold">⚠️ Error koneksi: ${err.message}</span>`);
+      appendChatMessage('bot', `<span class="text-rose-600 font-bold">⚠️ Error koneksi: ${escapeHtml(err.message)}</span>`);
     }
   }
 
@@ -2673,7 +2826,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
     if (sender === 'user') {
       div.innerHTML = `
         <div class="ml-auto bg-teal-800 text-white rounded-2xl p-3 max-w-[85%] text-xs font-bold shadow-xs whitespace-pre-wrap">
-          ${htmlContent.replace(/</g, '&lt;').replace(/>/g, '&gt;')}
+          ${escapeHtml(htmlContent)}
         </div>
       `;
     } else {
@@ -3172,7 +3325,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
     toast.className = `toast-enter flex items-center space-x-3 px-4 py-3 rounded-xl border shadow-lg text-sm font-bold ${colors[type] || colors.info} max-w-sm`;
     toast.innerHTML = `
       <span class="w-6 h-6 rounded-full bg-white/20 flex items-center justify-center text-xs font-black flex-shrink-0">${icons[type] || '•'}</span>
-      <span class="flex-1 text-xs leading-snug">${message}</span>
+      <span class="flex-1 text-xs leading-snug">${escapeHtml(message)}</span>
       <button onclick="this.parentElement.remove()" class="text-white/70 hover:text-white ml-2 flex-shrink-0 text-base leading-none">×</button>
     `;
 

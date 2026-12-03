@@ -19,6 +19,26 @@ class ProductModel {
   }
 
   /**
+   * Pencarian produk langsung ke PostgreSQL menggunakan Parameterized Query ($1)
+   * Aman terhadap serangan SQL Injection (misal: ' OR '1'='1)
+   * @param {string} keyword
+   * @returns {Promise<Array>}
+   */
+  static async search(keyword) {
+    const pattern = `%${String(keyword || '').trim()}%`;
+    const sql = `
+      SELECT * FROM products
+      WHERE nama ILIKE $1
+         OR kategori ILIKE $1
+         OR kode ILIKE $1
+         OR COALESCE(deskripsi, '') ILIKE $1
+      ORDER BY id ASC
+    `;
+    const result = await db.query(sql, [pattern]);
+    return result.rows;
+  }
+
+  /**
    * Cari produk berdasarkan ID (Primary Key)
    * @param {number|string} id
    * @returns {Promise<object|null>}
