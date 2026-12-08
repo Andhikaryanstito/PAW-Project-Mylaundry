@@ -23,7 +23,4 @@ router.get('/', requireAuth, PageController.getHomePage);
 // Halaman pengujian REST API & Middleware Logger
 router.get('/api-docs', PageController.getApiDocsPage);
 
-// Halaman Laboratorium Pengujian Keamanan Week 12 (HTML Escaping & Sanitasi Input)
-router.get('/security-lab', PageController.getSecurityLabPage);
-
 module.exports = router;

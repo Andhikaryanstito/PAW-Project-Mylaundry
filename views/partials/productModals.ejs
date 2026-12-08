@@ -25,6 +25,11 @@
 
     <!-- Form Tambah -->
     <form id="form-add-product" onsubmit="submitAddProduct(event)" class="p-6 space-y-4 text-xs font-sans">
+      <!-- Banner Error Validasi Server-Side -->
+      <div id="add-prod-error-box" class="hidden bg-rose-50 border border-rose-300 text-rose-800 px-3.5 py-2.5 rounded-xl text-xs font-bold flex items-start space-x-2">
+        <span class="flex-shrink-0">⚠️</span>
+        <span id="add-prod-error-text"></span>
+      </div>
       
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <!-- Nama Layanan -->
@@ -225,6 +230,8 @@
     const modal = document.getElementById('modal-add-product');
     if (modal) {
       document.getElementById('form-add-product').reset();
+      const errBox = document.getElementById('add-prod-error-box');
+      if (errBox) errBox.classList.add('hidden');
       document.getElementById('add-prod-durasi').value = '1 Hari (24 Jam)';
       modal.classList.remove('hidden');
     }
@@ -262,12 +269,19 @@
       });
       const data = await res.json();
 
+      const errBox = document.getElementById('add-prod-error-box');
+      const errText = document.getElementById('add-prod-error-text');
       if (res.ok) {
-        alert('✅ Berhasil! Layanan "' + payload.nama + '" berhasil disimpan ke database PostgreSQL.');
+        if (errBox) errBox.classList.add('hidden');
+        alert('✅ Berhasil! Layanan "' + (data.data?.nama || payload.nama) + '" berhasil disimpan ke database PostgreSQL.');
         closeAddProductModal();
         window.location.reload();
       } else {
-        alert('❌ Gagal menambahkan: ' + (data.message || 'Terjadi kesalahan.'));
+        const serverMsg = 'Validasi Server (HTTP ' + res.status + '): ' + (data.message || 'Terjadi kesalahan.');
+        if (errBox && errText) {
+          errText.textContent = serverMsg;
+          errBox.classList.remove('hidden');
+        }
       }
     } catch (err) {
       alert('❌ Error koneksi: ' + err.message);

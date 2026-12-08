@@ -57,9 +57,9 @@ describe('Integration & Security Testing (PPAW Week 12)', () => {
   // 2. SANITASI INPUT
   // ================================================================
   describe('2. Input Sanitization', () => {
-    it('menghapus spasi di awal dan akhir teks ("   Rizki Ramadan   " -> "Rizki Ramadan")', () => {
-      expect(sanitizeText('   Rizki Ramadan   ')).toBe('Rizki Ramadan');
-      expect(sanitizeText('   Rizki    Ramadan  ')).toBe('Rizki Ramadan');
+    it('menghapus spasi di awal dan akhir teks ("   Andhika Ryan Stito   " -> "Andhika Ryan Stito")', () => {
+      expect(sanitizeText('   Andhika Ryan Stito   ')).toBe('Andhika Ryan Stito');
+      expect(sanitizeText('   Andhika    Ryan   Stito  ')).toBe('Andhika Ryan Stito');
     });
 
     it('membersihkan markup HTML ("<b>tes</b>" -> "tes") dan menormalisasi email', () => {
@@ -105,14 +105,15 @@ describe('Integration & Security Testing (PPAW Week 12)', () => {
       expect(escaped).not.toContain('<img');
     });
 
-    it('halaman /security-lab merender auto-escape secara default tanpa mengeksekusi raw HTML', async () => {
+    it('halaman /login merender pesan error dengan auto-escape EJS (<%= %>) tanpa mengeksekusi HTML', async () => {
       const payload = '<b>apa gitu</b> <img src=x onerror=alert(1)>';
       const res = await request(app)
-        .get('/security-lab')
-        .query({ escapeInput: payload });
+        .get('/login')
+        .query({ error: payload });
 
       expect(res.status).toBe(200);
       expect(res.text).toContain('&lt;b&gt;apa gitu&lt;/b&gt; &lt;img src=x onerror=alert(1)&gt;');
+      expect(res.text).not.toContain('<b>apa gitu</b> <img src=x onerror=alert(1)>');
     });
   });
 

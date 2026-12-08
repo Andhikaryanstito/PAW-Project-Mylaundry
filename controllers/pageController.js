@@ -9,7 +9,7 @@ const OrderModel = require('../models/orderModel');
 const CustomerModel = require('../models/customerModel');
 const appConfig = require('../config/appConfig');
 const { formatCurrency, formatDateTime } = require('../utils/formatter');
-const { safeJson, sanitizeText, escapeHtml } = require('../middlewares/sanitizer');
+const { safeJson } = require('../middlewares/sanitizer');
 
 class PageController {
   /**
@@ -55,37 +55,6 @@ class PageController {
     res.render('apiDocs', {
       title: 'Dokumentasi & Tester API - Tugas Praktikum Week 8 (CRUD & Database)',
       appConfig
-    });
-  }
-
-  /**
-   * Menampilkan Halaman Laboratorium Pengujian Keamanan (PPAW Week 12)
-   * Untuk demonstrasi lokal HTML Escaping (<%= %> vs <%- %>) dan Sanitasi Input
-   */
-  static getSecurityLabPage(req, res) {
-    const escapeInput = typeof req.query.escapeInput === 'string'
-      ? req.query.escapeInput
-      : '<b>apa gitu</b> <img src=x onerror=alert(1)>';
-    const sanitizeInput = typeof req.query.sanitizeInput === 'string'
-      ? req.query.sanitizeInput
-      : '   Rizki Ramadan   ';
-    const htmlSanitizeInput = typeof req.query.htmlSanitizeInput === 'string'
-      ? req.query.htmlSanitizeInput
-      : '<b>tes</b>';
-    // Mode raw HTML hanya diizinkan pada lingkungan lokal / non-production untuk demonstrasi praktikum
-    const allowRawDemo = appConfig.env !== 'production' && req.query.showRaw === '1';
-
-    res.render('securityLab', {
-      title: 'Security Lab Week 12 - MyLaundry POS',
-      appConfig,
-      currentUser: req.user || res.locals.currentUser || null,
-      escapeInput,
-      sanitizeInput,
-      sanitizedSpaceResult: sanitizeText(sanitizeInput),
-      htmlSanitizeInput,
-      sanitizedHtmlResult: sanitizeText(htmlSanitizeInput),
-      escapedHtmlResult: escapeHtml(htmlSanitizeInput),
-      allowRawDemo
     });
   }
 }
