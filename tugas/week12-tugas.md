@@ -50,7 +50,7 @@ Pengujian dilakukan langsung pada modal **`+ Tambah Layanan Baru`** (`POST /api/
 ### Skenario & Payload Pengujian
 Pengujian dilakukan langsung melalui form **`Tambah Pelanggan Baru ke Database`** (`POST /api/pelanggan`) pada Tab **Pelanggan (CRM)** dengan memasukkan data mentah:
 - **Nama Lengkap** (spasi di awal & akhir): `"   Andhika Ryan Stito   "` (24 karakter)
-- **Nomor WhatsApp**: `081234560099`
+- **Nomor WhatsApp**: `081228988764`
 - **Catatan Khusus Cucian** (markup HTML): `"<b>tes</b>"` (10 karakter)
 
 ### Screenshot Perbandingan Sebelum dan Sesudah Sanitasi
