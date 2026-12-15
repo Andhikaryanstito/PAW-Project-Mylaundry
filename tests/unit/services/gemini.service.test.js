@@ -42,4 +42,74 @@ describe('gemini.service', () => {
     expect(reply).toContain('07.00');
     expect(reply).toContain('Tamantirto');
   });
+
+  it('melempar AIServiceError 503 jika GEMINI_API_KEY tidak tersedia', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = '';
+    try {
+      await expect(GeminiService.generateReply('Berapa harga Cuci Reguler?')).rejects.toMatchObject({
+        statusCode: 503,
+        code: 'AI_NOT_CONFIGURED'
+      });
+    } finally {
+      process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+
+  it('melempar AIServiceError 429 jika kuota Gemini API habis', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    const prevSim = process.env.GEMINI_SIMULATE_ERROR;
+    process.env.GEMINI_API_KEY = 'AIzaSyTestDummyKeyForUnitTestOnly12345';
+    delete process.env.GEMINI_SIMULATE_ERROR;
+
+    vi.spyOn(ProductModel, 'getAll').mockResolvedValue(sampleProducts);
+    vi.spyOn(OrderModel, 'getAll').mockReturnValue([]);
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({ error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } }),
+        { status: 429, statusText: 'Too Many Requests' }
+      )
+    );
+
+    try {
+      await expect(GeminiService.generateReply('Apa saja paket layanan?')).rejects.toMatchObject({
+        statusCode: 429,
+        code: 'AI_QUOTA_EXCEEDED'
+      });
+    } finally {
+      process.env.GEMINI_API_KEY = prevKey;
+      if (prevSim !== undefined) process.env.GEMINI_SIMULATE_ERROR = prevSim;
+    }
+  });
+
+  it('mengembalikan reply beserta metadata latency dan usage token dari respons Gemini API', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = 'AIzaSyTestDummyKeyForUnitTestOnly12345';
+
+    vi.spyOn(ProductModel, 'getAll').mockResolvedValue(sampleProducts);
+    vi.spyOn(OrderModel, 'getAll').mockReturnValue([]);
+    vi.spyOn(global, 'fetch').mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          candidates: [{ content: { parts: [{ text: 'Cuci Reguler Rp 7.000/kg.' }] } }],
+          usageMetadata: { promptTokenCount: 120, candidatesTokenCount: 15, totalTokenCount: 135 }
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      )
+    );
+
+    try {
+      const result = await GeminiService.generateReply('Berapa harga Cuci Reguler?');
+      expect(result.reply).toBe('Cuci Reguler Rp 7.000/kg.');
+      expect(result.source).toBe('gemini_api');
+      expect(result.usage).toEqual({
+        promptTokens: 120,
+        candidatesTokens: 15,
+        totalTokens: 135
+      });
+      expect(typeof result.latencyMs).toBe('number');
+    } finally {
+      process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
 });

@@ -47,4 +47,47 @@ describe('Integration: AI Chat Routes (/api/chat, /api/chat/status)', () => {
     expect(response.status).toBe(400);
     expect(response.body.success).toBe(false);
   });
+
+  it('POST /api/chat mengembalikan 503 tanpa respons palsu saat GEMINI_API_KEY tidak tersedia', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    process.env.GEMINI_API_KEY = '';
+
+    try {
+      const response = await request(app)
+        .post('/api/chat')
+        .send({ message: 'Apa saja paket layanan MyLaundry?' });
+
+      expect(response.status).toBe(503);
+      expect(response.body.success).toBe(false);
+      expect(response.body.code).toBe('AI_NOT_CONFIGURED');
+      expect(response.body.data).toBeUndefined();
+    } finally {
+      process.env.GEMINI_API_KEY = prevKey;
+    }
+  });
+
+  it('POST /api/chat mengembalikan 429 tanpa respons palsu saat kuota API habis', async () => {
+    const prevKey = process.env.GEMINI_API_KEY;
+    const prevSim = process.env.GEMINI_SIMULATE_ERROR;
+    process.env.GEMINI_API_KEY = 'AIzaSyTestDummyKeyForIntegrationTest123';
+    process.env.GEMINI_SIMULATE_ERROR = 'quota';
+
+    try {
+      const response = await request(app)
+        .post('/api/chat')
+        .send({ message: 'Berapa harga Cuci Kilat?' });
+
+      expect(response.status).toBe(429);
+      expect(response.body.success).toBe(false);
+      expect(response.body.code).toBe('AI_QUOTA_EXCEEDED');
+      expect(response.body.message).not.toContain('AIza');
+    } finally {
+      process.env.GEMINI_API_KEY = prevKey;
+      if (prevSim === undefined) {
+        delete process.env.GEMINI_SIMULATE_ERROR;
+      } else {
+        process.env.GEMINI_SIMULATE_ERROR = prevSim;
+      }
+    }
+  });
 });
