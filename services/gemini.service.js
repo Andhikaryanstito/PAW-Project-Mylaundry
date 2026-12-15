@@ -4,9 +4,21 @@
  * Penulis: Andhika Ryan Stito (20240140263) - Kelas D
  */
 
-const { GEMINI_MODEL, GEMINI_API_KEY, isConfigured } = require('../config/gemini');
+const { getModel, getApiKey, isConfigured } = require('../config/gemini');
 const ProductModel = require('../models/productModel');
 const OrderModel = require('../models/orderModel');
+
+/**
+ * Error terstruktur untuk kegagalan integrasi layanan AI
+ */
+class AIServiceError extends Error {
+  constructor(message, statusCode = 503, code = 'AI_SERVICE_ERROR') {
+    super(message);
+    this.name = 'AIServiceError';
+    this.statusCode = statusCode;
+    this.code = code;
+  }
+}
 
 class GeminiService {
   /**
@@ -133,109 +145,194 @@ ${appContext}
   }
 
   /**
-   * Mengirim pertanyaan ke Google Gemini API dan mengembalikan respons
+   * Mengekstrak usageMetadata dari response JSON Google Gemini API
+   * @param {object} data
+   * @returns {object|null}
+   */
+  static extractUsageMetadata(data) {
+    const meta = data?.usageMetadata;
+    if (!meta) return null;
+    return {
+      promptTokens: meta.promptTokenCount ?? null,
+      candidatesTokens: meta.candidatesTokenCount ?? null,
+      totalTokens: meta.totalTokenCount ?? null
+    };
+  }
+
+  /**
+   * Memanggil endpoint generateContent Google Gemini API
+   * @param {string} model
+   * @param {string} apiKey
+   * @param {string} systemInstruction
    * @param {string} userMessage
-   * @returns {Promise<string>}
+   * @returns {Promise<Response>}
+   */
+  static async callGeminiEndpoint(model, apiKey, systemInstruction, userMessage) {
+    if (process.env.NODE_ENV !== 'production' && process.env.GEMINI_SIMULATE_ERROR === 'quota') {
+      return new Response(
+        JSON.stringify({
+          error: {
+            code: 429,
+            message: 'Quota exceeded for quota metric generativelanguage.googleapis.com/generate_content_free_tier_requests.',
+            status: 'RESOURCE_EXHAUSTED'
+          }
+        }),
+        { status: 429, statusText: 'Too Many Requests', headers: { 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+    return fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey
+      },
+      body: JSON.stringify({
+        system_instruction: {
+          parts: [{ text: systemInstruction }]
+        },
+        contents: [
+          {
+            parts: [{ text: userMessage }]
+          }
+        ]
+      }),
+      signal: AbortSignal.timeout(20000)
+    });
+  }
+
+  /**
+   * Memetakan error HTTP dari Gemini API menjadi AIServiceError yang aman dan informatif
+   * @param {number} status
+   * @param {string} upstreamMessage
+   * @returns {AIServiceError}
+   */
+  static mapUpstreamError(status, upstreamMessage) {
+    if (status === 429) {
+      return new AIServiceError(
+        'Kuota atau batas penggunaan Google Gemini API telah habis (HTTP 429). Silakan coba beberapa saat lagi atau periksa kuota API pada server.',
+        429,
+        'AI_QUOTA_EXCEEDED'
+      );
+    }
+    if (status === 401 || status === 403 || /api key/i.test(upstreamMessage)) {
+      return new AIServiceError(
+        'Autentikasi ke Google Gemini API gagal. Pastikan konfigurasi API key pada server valid.',
+        502,
+        'AI_AUTH_ERROR'
+      );
+    }
+    if (status === 503 || status === 504) {
+      return new AIServiceError(
+        `Layanan Google Gemini sedang sibuk atau tidak tersedia sementara (HTTP ${status}). Silakan coba lagi.`,
+        503,
+        'AI_UPSTREAM_UNAVAILABLE'
+      );
+    }
+    return new AIServiceError(
+      `Layanan Google Gemini gagal memproses permintaan (HTTP ${status}). Silakan coba kembali.`,
+      502,
+      'AI_UPSTREAM_ERROR'
+    );
+  }
+
+  /**
+   * Mengirim pertanyaan ke Google Gemini API dan mengembalikan respons beserta metadata performa
+   * @param {string} userMessage
+   * @returns {Promise<{reply: string, source: string, model: string, latencyMs: number, usage: object|null}>}
    */
   static async generateReply(userMessage) {
-    const appContext = await this.getApplicationContext();
-    const systemInstruction = this.buildSystemInstruction(appContext);
+    const startedAt = Date.now();
+    const activeModel = getModel();
 
-    // Cek Guardrail di level kata kunci pertanyaan sebelum ke Gemini
+    // 1. Pastikan environment variable GEMINI_API_KEY tersedia sebelum memproses request AI
+    if (!isConfigured()) {
+      throw new AIServiceError(
+        'Layanan Sarah AI tidak tersedia: environment variable GEMINI_API_KEY belum diatur pada server.',
+        503,
+        'AI_NOT_CONFIGURED'
+      );
+    }
+
+    // 2. Cek Guardrail di level kata kunci pertanyaan sebelum mengirim ke Gemini API
     const offTopicRejection = this.checkOffTopicRule(userMessage);
     if (offTopicRejection) {
-      return offTopicRejection;
+      return {
+        reply: offTopicRejection,
+        source: 'guardrail',
+        model: activeModel,
+        latencyMs: Date.now() - startedAt,
+        usage: null
+      };
     }
 
-    // Jika Gemini API Key belum disetel
-    if (!isConfigured()) {
-      return this.generateSmartFallbackReply(userMessage, appContext);
-    }
+    const appContext = await this.getApplicationContext();
+    const systemInstruction = this.buildSystemInstruction(appContext);
+    const apiKey = getApiKey();
 
     try {
-      const model = GEMINI_MODEL || 'gemini-3.5-flash-lite';
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+      let usedModel = activeModel;
+      let response = await this.callGeminiEndpoint(usedModel, apiKey, systemInstruction, userMessage);
 
-      let response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': GEMINI_API_KEY.trim()
-        },
-        body: JSON.stringify({
-          system_instruction: {
-            parts: [{ text: systemInstruction }]
-          },
-          contents: [
-            {
-              parts: [{ text: userMessage }]
-            }
-          ]
-        })
-      });
-
-      // Retry sekali jika rate limit (429) atau spike (503)
-      if (response.status === 429 || response.status === 503) {
+      // Retry sekali jika spike sementara (503) atau 429 non-simulasi
+      const isSimulatedQuota = process.env.NODE_ENV !== 'production' && process.env.GEMINI_SIMULATE_ERROR === 'quota';
+      if (!isSimulatedQuota && (response.status === 429 || response.status === 503)) {
         console.warn(`[GeminiService] Status ${response.status}. Menunggu 1 detik untuk retry...`);
         await new Promise(r => setTimeout(r, 1000));
-        response = await fetch(endpoint, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'x-goog-api-key': GEMINI_API_KEY.trim()
-          },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: systemInstruction }] },
-            contents: [{ parts: [{ text: userMessage }] }]
-          })
-        });
+        response = await this.callGeminiEndpoint(usedModel, apiKey, systemInstruction, userMessage);
+      }
+
+      // Fallback model jika model spesifik 404
+      if (!response.ok && response.status === 404 && usedModel !== 'gemini-3.5-flash-lite') {
+        console.warn(`[GeminiService] Model ${usedModel} 404, mencoba fallback ke gemini-3.5-flash-lite...`);
+        usedModel = 'gemini-3.5-flash-lite';
+        response = await this.callGeminiEndpoint(usedModel, apiKey, systemInstruction, userMessage);
       }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        const errorMsg = errorData.error?.message || `HTTP ${response.status} ${response.statusText}`;
-        console.warn(`[GeminiService] API Response ${response.status}: ${errorMsg}`);
-
-        // Jika model lama 404, coba fallback ke gemini-3.5-flash-lite otomatis
-        if (response.status === 404 && model !== 'gemini-3.5-flash-lite') {
-          console.log('[GeminiService] Mencoba model alternatif gemini-3.5-flash-lite...');
-          const retryRes = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-goog-api-key': GEMINI_API_KEY.trim()
-            },
-            body: JSON.stringify({
-              system_instruction: { parts: [{ text: systemInstruction }] },
-              contents: [{ parts: [{ text: userMessage }] }]
-            })
-          });
-
-          if (retryRes.ok) {
-            const retryData = await retryRes.json();
-            const text = retryData.candidates?.[0]?.content?.parts?.[0]?.text;
-            if (text) return text.trim();
-          }
-        }
-
-        // Tangani error quota / temporary spike dengan smart fallback
-        return this.generateSmartFallbackReply(userMessage, appContext, true);
+        const rawMsg = errorData.error?.message || `HTTP ${response.status} ${response.statusText}`;
+        console.warn(`[GeminiService] API Response ${response.status}: ${rawMsg}`);
+        throw this.mapUpstreamError(response.status, rawMsg);
       }
 
       const data = await response.json();
       const replyText = data.candidates?.[0]?.content?.parts?.[0]?.text;
 
       if (!replyText || replyText.trim() === '') {
-        throw new Error('Gemini mengembalikan respons kosong.');
+        throw new AIServiceError(
+          'Layanan Google Gemini mengembalikan respons kosong.',
+          502,
+          'AI_EMPTY_RESPONSE'
+        );
       }
 
-      return replyText.trim();
-    } catch (apiError) {
-      console.error('[GeminiService API Error]:', apiError.message);
+      const latencyMs = Date.now() - startedAt;
+      const usage = this.extractUsageMetadata(data);
+      console.log(
+        `[GeminiService] Model: ${usedModel} | Latency: ${latencyMs}ms | Tokens: ${
+          usage ? `in=${usage.promptTokens}, out=${usage.candidatesTokens}, total=${usage.totalTokens}` : 'N/A'
+        }`
+      );
 
-      // Fallback cerdas jika offline / error jaringan
-      console.warn('[GeminiService] Menggunakan context-based fallback cerdas.');
-      return this.generateSmartFallbackReply(userMessage, appContext, true);
+      return {
+        reply: replyText.trim(),
+        source: 'gemini_api',
+        model: usedModel,
+        latencyMs,
+        usage
+      };
+    } catch (apiError) {
+      if (apiError instanceof AIServiceError) {
+        throw apiError;
+      }
+      console.error('[GeminiService API Error]:', apiError.message);
+      throw new AIServiceError(
+        'Gagal menghubungi layanan Google Gemini API. Periksa koneksi jaringan atau coba beberapa saat lagi.',
+        503,
+        'AI_NETWORK_ERROR'
+      );
     }
   }
 
@@ -414,3 +511,4 @@ ${appContext}
 }
 
 module.exports = GeminiService;
+module.exports.AIServiceError = AIServiceError;

@@ -2651,7 +2651,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
     }
   }
 
-  function appendTabChatMessage(sender, rawText, isError = false) {
+  function appendTabChatMessage(sender, rawText, isError = false, meta = null) {
     const chatBox = document.getElementById('tab-chat-box');
     if (!chatBox) return;
 
@@ -2679,6 +2679,19 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
       const badgeColor = isError ? "text-rose-700" : "text-teal-900";
       const icon = isError ? "🛡️" : "🤖";
 
+      let metaFooter = '';
+      if (!isError && meta) {
+        const parts = [];
+        if (typeof meta.latencyMs === 'number') parts.push(`⏱️ ${meta.latencyMs} ms`);
+        if (meta.usage && typeof meta.usage.totalTokens === 'number') {
+          parts.push(`🔢 ${meta.usage.totalTokens} token (in: ${meta.usage.promptTokens ?? '-'}, out: ${meta.usage.candidatesTokens ?? '-'})`);
+        }
+        if (meta.model) parts.push(`🤖 ${escapeHtml(meta.model)}`);
+        if (parts.length > 0) {
+          metaFooter = `<div class="pt-2 mt-2 border-t border-slate-100 text-[10px] text-slate-400 font-mono flex flex-wrap gap-3">${parts.join(' • ')}</div>`;
+        }
+      }
+
       div.innerHTML = `
         <div class="w-8 h-8 rounded-full ${isError ? 'bg-rose-600' : 'bg-teal-800'} text-white flex items-center justify-center text-sm font-bold flex-shrink-0 shadow-xs">
           ${icon}
@@ -2691,6 +2704,7 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
           <div class="text-xs leading-relaxed font-sans">
             ${formatMarkdown(rawText)}
           </div>
+          ${metaFooter}
         </div>
       `;
     }
@@ -2727,17 +2741,21 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
     sendBtn.classList.add('opacity-50', 'cursor-not-allowed');
 
     try {
+      const clientStarted = performance.now();
       const result = await requestAIChat(userText);
+      const clientLatencyMs = Math.round(performance.now() - clientStarted);
 
       if (result.ok && result.data && result.data.success) {
         const replyText = result.data.data?.reply || 'Tidak ada balasan dari AI.';
-        appendTabChatMessage('bot', replyText);
+        const meta = result.data.data?.meta ? { ...result.data.data.meta, clientLatencyMs } : { latencyMs: clientLatencyMs };
+        appendTabChatMessage('bot', replyText, false, meta);
       } else {
-        const errMsg = result.data?.data?.reply || result.data?.message || 'Gagal menerima respon dari layanan AI.';
+        const errCode = result.data?.code ? ` [${result.data.code}]` : '';
+        const errMsg = result.data?.data?.reply || `⚠️ HTTP ${result.status}${errCode}: ${result.data?.message || 'Gagal menerima respon dari layanan AI.'}`;
         appendTabChatMessage('bot', errMsg, true);
       }
     } catch (netErr) {
-      appendTabChatMessage('bot', `Terjadi kesalahan koneksi ke server: ${netErr.message}. Pastikan backend Express.js berjalan.`, true);
+      appendTabChatMessage('bot', `⚠️ Terjadi kesalahan koneksi ke server: ${netErr.message}. Pastikan backend Express.js berjalan.`, true);
     } finally {
       loading.classList.add('hidden');
       sendBtn.disabled = false;
@@ -2788,7 +2806,8 @@ Pakaian sedang kami proses dengan higienis dan rapi. Kami akan mengabari kembali
         const replyText = result.data.data?.reply || 'Tidak ada respon.';
         appendChatMessage('bot', formatMarkdown(replyText));
       } else {
-        const errMsg = result.data?.data?.reply || result.data?.message || 'Gagal memproses pesan.';
+        const errCode = result.data?.code ? ` [${result.data.code}]` : '';
+        const errMsg = result.data?.data?.reply || `HTTP ${result.status}${errCode}: ${result.data?.message || 'Gagal memproses pesan.'}`;
         appendChatMessage('bot', `<span class="text-rose-600 font-bold">⚠️ ${escapeHtml(errMsg)}</span>`);
       }
     } catch (err) {
