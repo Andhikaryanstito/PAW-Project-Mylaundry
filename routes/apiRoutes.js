@@ -19,14 +19,16 @@ const {
   validateCreateProduct,
   validateUpdateProduct,
   validateCreateOrder,
+  validateOrderStatus,
   validateCustomer,
   validateSearchQuery
 } = require('../middlewares/validator');
 
 // ========================================================
-// 1. ENDPOINT WAJIB TUGAS WEEK 8 & PENGUJIAN KEAMANAN WEEK 12
+// 1. ENDPOINT WAJIB TUGAS WEEK 8, WEEK 12, & MONITORING WEEK 15
 // ========================================================
 router.get('/status', ApiController.getStatus);
+router.get('/metrics', ApiController.getMetrics);
 router.get('/produk', sanitizeSearchQuery, validateSearchQuery, ApiController.getProduk);
 router.get('/produk/:id', validateProductIdParam, ApiController.getProdukById);
 router.post('/produk', sanitizeBody, validateCreateProduct, ApiController.createProduk);
@@ -38,7 +40,7 @@ router.delete('/produk/:id', validateProductIdParam, ApiController.deleteProduk)
 // ========================================================
 router.get('/antrean', ApiController.getAntrean);
 router.post('/pesanan', sanitizeBody, validateCreateOrder, ApiController.createOrder);
-router.patch('/pesanan/:id/status', sanitizeBody, ApiController.updateStatus);
+router.patch('/pesanan/:id/status', sanitizeBody, validateOrderStatus, ApiController.updateStatus);
 router.patch('/pesanan/:id/pembayaran', sanitizeBody, ApiController.updatePaymentStatus);
 router.get('/pelanggan', sanitizeSearchQuery, validateSearchQuery, ApiController.getPelanggan);
 router.post('/pelanggan', sanitizeBody, validateCustomer, ApiController.createPelanggan);

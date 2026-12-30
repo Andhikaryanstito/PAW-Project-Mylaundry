@@ -16,13 +16,125 @@ const CustomerModel = require('../models/customerModel');
 const UserModel = require('../models/userModel');
 const appConfig = require('../config/appConfig');
 const db = require('../config/database');
+const TelegramService = require('../services/telegram.service');
+const MetricsService = require('../services/metrics.service');
 const { sanitizeText } = require('../middlewares/sanitizer');
-const { parseStrictInteger, MIN_PRODUCT_PRICE, MAX_PRODUCT_PRICE, MAX_ESTIMASI_JAM } = require('../middlewares/validator');
+const {
+  parseStrictInteger,
+  MIN_PRODUCT_PRICE,
+  MAX_PRODUCT_PRICE,
+  MAX_ESTIMASI_JAM,
+  ALLOWED_ORDER_STATUSES
+} = require('../middlewares/validator');
+
+/**
+ * Helper DRY untuk memvalidasi dan menormalisasi payload pelanggan.
+ * Digunakan bersama oleh createPelanggan dan updatePelanggan.
+ * @param {object} body - Request body pelanggan.
+ * @returns {{ error: string|null, data?: { name: string, phone: string, note: string } }}
+ */
+function normalizeCustomerPayload(body = {}) {
+  const { note, address } = body;
+  const rawName = String(body.name || body.nama || '').trim();
+  const rawPhone = String(body.phone || body.telepon || body.no_hp || body.wa || '').trim();
+
+  if (!rawName || rawName.length < 2) {
+    return { error: 'Nama pelanggan wajib diisi (minimal 2 karakter).' };
+  }
+
+  const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
+  if (!cleanPhone || cleanPhone.length < 10 || cleanPhone.length > 15) {
+    return { error: 'Nomor WhatsApp tidak valid. Masukkan 10-15 digit angka (contoh: 081234567890).' };
+  }
+
+  const formattedPhone = cleanPhone.startsWith('62')
+    ? '0' + cleanPhone.slice(2)
+    : (cleanPhone.startsWith('0') ? cleanPhone : '0' + cleanPhone);
+
+  return {
+    error: null,
+    data: {
+      name: rawName,
+      phone: formattedPhone,
+      note: String(note || address || '-').trim()
+    }
+  };
+}
 
 class ApiController {
   /**
+   * Endpoint liveness check: GET /health
+   * Memastikan proses aplikasi hidup dan mampu merespons HTTP request.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @returns {import('express').Response}
+   */
+  static getHealth(req, res) {
+    return res.status(200).json({
+      status: 'ok',
+      app: appConfig.appName,
+      uptimeSeconds: Math.floor(process.uptime()),
+      requestId: req.requestId || null,
+      timestamp: new Date().toISOString()
+    });
+  }
+
+  /**
+   * Endpoint readiness check: GET /ready
+   * Memastikan aplikasi dan dependensi database PostgreSQL siap melayani request.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @returns {Promise<import('express').Response>}
+   */
+  static async getReady(req, res) {
+    try {
+      await db.query('SELECT 1');
+      return res.status(200).json({
+        status: 'ready',
+        database: {
+          engine: 'PostgreSQL',
+          name: db.dbConfig.database,
+          status: 'connected'
+        },
+        requestId: req.requestId || null,
+        timestamp: new Date().toISOString()
+      });
+    } catch (err) {
+      return res.status(503).json({
+        status: 'not_ready',
+        database: {
+          engine: 'PostgreSQL',
+          name: db.dbConfig.database,
+          status: 'disconnected',
+          error: err.message
+        },
+        requestId: req.requestId || null,
+        timestamp: new Date().toISOString()
+      });
+    }
+  }
+
+  /**
+   * Endpoint ringkasan metrik performa: GET /api/metrics
+   * Mengembalikan p50, p95, p99, total request, status HTTP, error 5xx, dan memory usage.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @returns {import('express').Response}
+   */
+  static getMetrics(req, res) {
+    return res.status(200).json({
+      status: 'success',
+      requestId: req.requestId || null,
+      data: MetricsService.getSummary()
+    });
+  }
+
+  /**
    * Endpoint: GET /api/status
    * Mengirimkan status server, aplikasi, dan koneksi database dalam format JSON
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @returns {Promise<import('express').Response>}
    */
   static async getStatus(req, res) {
     const uptimeSeconds = process.uptime();
@@ -39,14 +151,14 @@ class ApiController {
       status: 'success',
       message: 'Server MyLaundry POS berjalan normal dan terhubung ke Database.',
       app: appConfig.appName,
-      version: '2.0.0 (Week 8 - Database & CRUD)',
+      version: '2.0.0 (Week 15 - Monitoring & Refactoring)',
       environment: appConfig.env,
       timestamp: new Date().toISOString(),
       uptime: formattedUptime,
       database: {
         engine: 'PostgreSQL',
         status: dbStatus,
-        databaseName: process.env.DB_NAME || 'mylaundry'
+        databaseName: db.dbConfig.database
       },
       memoryUsage: {
         rss: `${Math.round(process.memoryUsage().rss / 1024 / 1024)} MB`,
@@ -365,6 +477,9 @@ class ApiController {
         console.warn('[ApiController] Gagal auto-sync pelanggan:', custErr.message);
       }
 
+      // Kirim notifikasi pesanan baru ke Telegram admin secara aman (tidak menggagalkan proses bisnis)
+      await TelegramService.notifyAdminNewOrder(newOrder);
+
       return res.status(201).json({
         status: 'success',
         message: 'Transaksi kasir berhasil disimpan.',
@@ -379,31 +494,51 @@ class ApiController {
 
   /**
    * Endpoint Tambahan: PATCH /api/pesanan/:id/status
+   * Memperbarui status pengerjaan pesanan dengan validasi ketat dan error handling.
+   * @param {import('express').Request} req
+   * @param {import('express').Response} res
+   * @returns {Promise<import('express').Response>}
    */
   static async updateStatus(req, res) {
-    const { id } = req.params;
-    const { status } = req.body;
+    try {
+      const { id } = req.params;
+      const rawStatus = req.body && req.body.status;
+      const status = typeof rawStatus === 'string' ? rawStatus.trim() : '';
 
-    if (!status) {
-      return res.status(400).json({
-        status: 'error',
-        message: 'Status baru wajib disertakan.'
+      if (!status) {
+        return res.status(400).json({
+          status: 'error',
+          message: 'Status baru wajib disertakan dan tidak boleh kosong.'
+        });
+      }
+
+      if (!ALLOWED_ORDER_STATUSES.includes(status)) {
+        return res.status(400).json({
+          status: 'error',
+          message: `Status pesanan tidak valid. Pilihan: ${ALLOWED_ORDER_STATUSES.join(', ')}.`
+        });
+      }
+
+      const updated = await OrderModel.updateStatus(id, status);
+      if (!updated) {
+        return res.status(404).json({
+          status: 'error',
+          message: `Pesanan dengan ID ${id} tidak ditemukan.`
+        });
+      }
+
+      // Kirim notifikasi perubahan status ke Telegram admin secara aman
+      await TelegramService.notifyAdminOrderStatus(updated);
+
+      return res.status(200).json({
+        status: 'success',
+        message: `Status pesanan ${id} berhasil diubah menjadi ${status}.`,
+        data: updated
       });
+    } catch (err) {
+      console.error('Error update order status:', err);
+      return res.status(500).json({ status: 'error', message: err.message });
     }
-
-    const updated = await OrderModel.updateStatus(id, status);
-    if (!updated) {
-      return res.status(404).json({
-        status: 'error',
-        message: `Pesanan dengan ID ${id} tidak ditemukan.`
-      });
-    }
-
-    return res.status(200).json({
-      status: 'success',
-      message: `Status pesanan ${id} berhasil diubah menjadi ${status}.`,
-      data: updated
-    });
   }
 
   /**
@@ -457,28 +592,12 @@ class ApiController {
   // POST /api/pelanggan
   static async createPelanggan(req, res) {
     try {
-      const { note, address } = req.body;
-      const rawName = String(req.body.name || req.body.nama || '').trim();
-      const rawPhone = String(req.body.phone || req.body.telepon || req.body.no_hp || req.body.wa || '').trim();
-
-      if (!rawName || rawName.length < 2) {
-        return res.status(400).json({ status: 'error', message: 'Nama pelanggan wajib diisi (minimal 2 karakter).' });
+      const parsed = normalizeCustomerPayload(req.body);
+      if (parsed.error) {
+        return res.status(400).json({ status: 'error', message: parsed.error });
       }
 
-      const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
-      if (!cleanPhone || cleanPhone.length < 10 || cleanPhone.length > 15) {
-        return res.status(400).json({ status: 'error', message: 'Nomor WhatsApp tidak valid. Masukkan 10-15 digit angka (contoh: 081234567890).' });
-      }
-
-      const formattedPhone = cleanPhone.startsWith('62') 
-        ? '0' + cleanPhone.slice(2) 
-        : (cleanPhone.startsWith('0') ? cleanPhone : '0' + cleanPhone);
-
-      const newCust = await CustomerModel.create({
-        name: rawName,
-        phone: formattedPhone,
-        note: (note || address || '-').trim()
-      });
+      const newCust = await CustomerModel.create(parsed.data);
       return res.status(201).json({ status: 'success', message: 'Pelanggan berhasil ditambahkan.', data: newCust });
     } catch (err) {
       return res.status(500).json({ status: 'error', message: err.message });
@@ -487,38 +606,30 @@ class ApiController {
 
   // PUT /api/pelanggan/:id
   static async updatePelanggan(req, res) {
-    const { id } = req.params;
-    const { note, address } = req.body;
-    const rawName = String(req.body.name || req.body.nama || '').trim();
-    const rawPhone = String(req.body.phone || req.body.telepon || req.body.no_hp || req.body.wa || '').trim();
+    try {
+      const { id } = req.params;
+      const parsed = normalizeCustomerPayload(req.body);
+      if (parsed.error) {
+        return res.status(400).json({ status: 'error', message: parsed.error });
+      }
 
-    if (!rawName || rawName.length < 2) {
-      return res.status(400).json({ status: 'error', message: 'Nama pelanggan wajib diisi (minimal 2 karakter).' });
+      const updated = await CustomerModel.update(id, parsed.data);
+      if (!updated) return res.status(404).json({ status: 'error', message: 'Pelanggan tidak ditemukan.' });
+      return res.status(200).json({ status: 'success', message: 'Data pelanggan berhasil diperbarui.', data: updated });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', message: err.message });
     }
-
-    const cleanPhone = rawPhone.replace(/[^0-9]/g, '');
-    if (!cleanPhone || cleanPhone.length < 10 || cleanPhone.length > 15) {
-      return res.status(400).json({ status: 'error', message: 'Nomor WhatsApp tidak valid. Masukkan 10-15 digit angka (contoh: 081234567890).' });
-    }
-
-    const formattedPhone = cleanPhone.startsWith('62') 
-      ? '0' + cleanPhone.slice(2) 
-      : (cleanPhone.startsWith('0') ? cleanPhone : '0' + cleanPhone);
-
-    const updated = await CustomerModel.update(id, {
-      name: rawName,
-      phone: formattedPhone,
-      note: (note || address || '-').trim()
-    });
-    if (!updated) return res.status(404).json({ status: 'error', message: 'Pelanggan tidak ditemukan.' });
-    return res.status(200).json({ status: 'success', message: 'Data pelanggan berhasil diperbarui.', data: updated });
   }
 
   // DELETE /api/pelanggan/:id
   static async deletePelanggan(req, res) {
-    const { id } = req.params;
-    await CustomerModel.delete(id);
-    return res.status(200).json({ status: 'success', message: `Pelanggan ${id} berhasil dihapus.` });
+    try {
+      const { id } = req.params;
+      await CustomerModel.delete(id);
+      return res.status(200).json({ status: 'success', message: `Pelanggan ${id} berhasil dihapus.` });
+    } catch (err) {
+      return res.status(500).json({ status: 'error', message: err.message });
+    }
   }
 
   // PUT /api/pengaturan/profil

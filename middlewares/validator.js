@@ -318,6 +318,37 @@ function validateLogin(req, res, next) {
 }
 
 /**
+ * Validasi pembaruan status pesanan (PATCH /api/pesanan/:id/status)
+ * Menolak input kosong, hanya spasi, atau status di luar daftar yang diizinkan.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {void}
+ */
+const ALLOWED_ORDER_STATUSES = ['Diproses', 'Siap Diambil', 'Selesai', 'Diambil', 'Menumpuk'];
+
+function validateOrderStatus(req, res, next) {
+  const rawStatus = req.body && req.body.status;
+  if (typeof rawStatus !== 'string' || !rawStatus.trim()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Status baru wajib diisi dan tidak boleh kosong atau hanya spasi.'
+    });
+  }
+
+  const trimmedStatus = rawStatus.trim();
+  if (!ALLOWED_ORDER_STATUSES.includes(trimmedStatus)) {
+    return res.status(400).json({
+      status: 'error',
+      message: `Status pesanan tidak valid. Pilihan: ${ALLOWED_ORDER_STATUSES.join(', ')}.`
+    });
+  }
+
+  req.body.status = trimmedStatus;
+  next();
+}
+
+/**
  * Validasi parameter query pencarian (?q=...)
  */
 function validateSearchQuery(req, res, next) {
@@ -345,9 +376,11 @@ module.exports = {
   validateCreateProduct,
   validateUpdateProduct,
   validateCreateOrder,
+  validateOrderStatus,
   validateCustomer,
   validateLogin,
   validateSearchQuery,
+  ALLOWED_ORDER_STATUSES,
   MAX_PRODUCT_PRICE,
   MIN_PRODUCT_PRICE,
   MAX_ESTIMASI_JAM
