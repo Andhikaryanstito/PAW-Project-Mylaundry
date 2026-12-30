@@ -4,208 +4,206 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title><%= typeof title !== 'undefined' ? title : 'MyLaundry POS - Website Kasir UMKM' %></title>
-  
+
   <!-- Tailwind CSS via CDN -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
-  
-  <script>
-    tailwind.config = {
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
       theme: {
         extend: {
-          fontFamily: {
-            sans: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
-            mono: ['"JetBrains Mono"', 'monospace'],
-          },
           colors: {
-            brand: {
-              50: '#F0FDF4',
-              100: '#DCFCE7',
-              200: '#BBF7D0',
-              300: '#86EFAC',
-              400: '#34D399',
-              500: '#10B981',
-              600: '#059669',
-              700: '#0F766E',
-              800: '#115E59',
-              900: '#134E4A',
-              950: '#042F2E',
-            }
+            'success': '#006B5D',
+            'on-success': '#FFFFFF',
+            'success-container': '#E0F5F0',
+            'on-success-container': '#004D42',
+            'champagne': '#D97707',
+            'champagne-soft': '#FFF3E0',
+            'on-champagne-soft': '#6E3900',
+            'coral': '#C93B4E',
+            'light-primary': '#160054',
+            'light-on-primary': '#FFFFFF',
+            'light-primary-container': '#2B1B6B',
+            'light-on-primary-container': '#FFFFFF',
+            'light-secondary': '#006B5D',
+            'light-on-secondary': '#FFFFFF',
+            'light-secondary-container': '#80F3DD',
+            'light-on-secondary-container': '#003730',
+            'light-tertiary': '#6E3900',
+            'light-on-tertiary': '#FFFFFF',
+            'light-error': '#BA1A1A',
+            'light-on-error': '#FFFFFF',
+            'light-error-container': '#FFDAD6',
+            'light-on-error-container': '#93000A',
+            'light-background': '#FBF9F6',
+            'light-on-background': '#1B1C1A',
+            'light-surface': '#FBF9F6',
+            'light-surface-dim': '#DBDAD7',
+            'light-surface-bright': '#FFFFFF',
+            'light-surface-container-lowest': '#FFFFFF',
+            'light-surface-container-low': '#F5F3F0',
+            'light-surface-container': '#EFEEEB',
+            'light-surface-container-high': '#EAE8E5',
+            'light-surface-container-highest': '#E4E2DF',
+            'light-on-surface': '#1B1C1A',
+            'light-surface-variant': '#E6E0EE',
+            'light-on-surface-variant': '#484551',
+            'light-outline': '#797582',
+            'light-outline-variant': '#C9C4D2',
+            'light-inverse-surface': '#1A1438',
+            'light-inverse-on-surface': '#F5F3F0',
+            'light-inverse-primary': '#C9BEFF',
+            'dark-secondary': '#65DAC4'
           },
-          boxShadow: {
-            'subtle': '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 1px 2px -1px rgba(15, 23, 42, 0.03)',
-            'card': '0 1px 3px 0 rgba(15, 23, 42, 0.04), 0 4px 16px -2px rgba(15, 23, 42, 0.05)',
-            'card-hover': '0 10px 25px -5px rgba(15, 23, 42, 0.08), 0 8px 10px -6px rgba(15, 23, 42, 0.03)',
-            'modal': '0 25px 50px -12px rgba(15, 23, 42, 0.25)',
-            'glow-teal': '0 4px 20px -2px rgba(15, 118, 110, 0.25)',
-            'glow-emerald': '0 4px 20px -2px rgba(16, 185, 129, 0.25)',
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '8px',
+            'md': '12px',
+            'lg': '16px',
+            'full': '9999px'
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '16px',
+            'gutter-lg': '24px',
+            'gutter-xl': '32px',
+            'section': '48px',
+            'page-margin': '32px'
+          },
+          fontFamily: {
+            'display': ['"Cormorant"', 'serif'],
+            'headline': ['"Cormorant"', 'serif'],
+            'title': ['"Instrument Sans"', 'sans-serif'],
+            'body': ['"Instrument Sans"', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'sans-serif'],
+            'mono': ['"Red Hat Mono"', 'monospace'],
+            'sans': ['"Instrument Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          },
+          fontSize: {
+            'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.75px', fontWeight: '700' }],
+            'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-lg': ['32px', { lineHeight: '38px', letterSpacing: '-0.5px', fontWeight: '700' }],
+            'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.25px', fontWeight: '700' }],
+            'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+            'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+            'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+            'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.25px', fontWeight: '600' }],
+            'label-sm': ['12px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+            'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }]
+          },
+          transitionDuration: {
+            'state-change': '120ms',
+            'surface-enter': '200ms'
           }
         }
       }
-    }
+    };
   </script>
-  
+
+  <!-- Google Fonts: Cormorant, Instrument Sans, Red Hat Mono, Material Symbols -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant:wght@600;700&family=Instrument+Sans:wght@400;500;600;700&family=Red+Hat+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
   <style>
     /* ====================================================
-       FRESH ECO-LUXE THEME - MyLaundry POS
-       Deep Forest Teal, Vivid Emerald & Crisp Modern Surfaces
+       ATELIER LUXE THEME - MyLaundry POS
+       Royal Plum (#160054), Emerald Jewel (#006B5D), Champagne (#D97707), Silk Pearl (#FBF9F6)
     ==================================================== */
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    [hidden] { display: none !important; }
 
     body {
-      background-color: #F8FAFC; /* Clean Crisp Slate 50 */
-      color: #0F172A; /* Slate 900 */
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #FBF9F6;
+      color: #1B1C1A;
+      font-family: 'Instrument Sans', -apple-system, BlinkMacSystemFont, sans-serif;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
 
-    /* Tabular figures for numbers, currency, and IDs */
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
 
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #F1F5F9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
-    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F5F3F0; }
+    ::-webkit-scrollbar-thumb { background: #C9C4D2; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #797582; }
 
-    /* Badges Status Modern High-Contrast */
+    /* Atelier Luxe Badges */
     .badge-processing {
-      background-color: #FEF3C7;
-      color: #92400E;
-      border: 1px solid #FCD34D;
+      background-color: #FFF3E0;
+      color: #6E3900;
+      border: 1px solid rgba(217, 119, 7, 0.35);
     }
     .badge-ready {
-      background-color: #D1FAE5;
-      color: #065F46;
-      border: 1px solid #6EE7B7;
+      background-color: #E0F5F0;
+      color: #004D42;
+      border: 1px solid rgba(0, 107, 93, 0.3);
     }
     .badge-overdue {
-      background-color: #FEE2E2;
-      color: #991B1B;
-      border: 1px solid #FCA5A5;
+      background-color: #FFDAD6;
+      color: #93000A;
+      border: 1px solid rgba(186, 26, 26, 0.35);
     }
     .badge-paid {
-      background-color: #ECFDF5;
-      color: #047857;
-      border: 1px solid #A7F3D0;
+      background-color: #E0F5F0;
+      color: #004D42;
+      border: 1px solid rgba(0, 107, 93, 0.3);
     }
     .badge-unpaid {
-      background-color: #FFF7ED;
-      color: #C2410C;
-      border: 1px solid #FDBA74;
+      background-color: #FFF3E0;
+      color: #6E3900;
+      border: 1px solid rgba(217, 119, 7, 0.35);
     }
 
-    /* Smooth Transitions */
     .smooth-transition {
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.15s cubic-bezier(0.2, 0, 0, 1);
     }
 
-    /* Gradient text utility */
-    .gradient-text {
-      background: linear-gradient(135deg, #0F766E 0%, #10B981 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
-    }
-
-    /* Premium card hover lift */
-    .card-lift {
-      transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-    .card-lift:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 32px -8px rgba(15, 118, 110, 0.15), 0 4px 8px -4px rgba(15, 23, 42, 0.08);
-    }
-
-    /* Stat card gradient accent top bar animation */
-    @keyframes shimmer {
-      0% { background-position: -200% 0; }
-      100% { background-position: 200% 0; }
-    }
-
-    /* Input focus glow */
-    input:focus, select:focus, textarea:focus {
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.12);
-    }
-
-    /* Nav active indicator */
-    .nav-active-indicator {
-      position: relative;
-    }
-    .nav-active-indicator::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      width: 3px;
-      height: 60%;
-      background: linear-gradient(to bottom, #0F766E, #10B981);
-      border-radius: 0 2px 2px 0;
-    }
-
-    /* Table row hover accent */
-    #orders-table tbody tr:hover td:first-child {
-      border-left: 3px solid #0F766E;
-    }
-
-    /* Button press effect */
     button:active:not(:disabled) {
-      transform: scale(0.97);
+      transform: scale(0.98);
     }
 
-    /* Modal overlay blur */
     [id^="modal-"]:not(.hidden) {
       backdrop-filter: blur(4px);
       -webkit-backdrop-filter: blur(4px);
     }
 
-    /* Pulse badge for new items */
-    @keyframes badge-pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.6; }
-    }
-    .badge-new {
-      animation: badge-pulse 2s ease-in-out infinite;
-    }
-
-    /* Receipt card gradient */
-    .receipt-card {
-      background: linear-gradient(135deg, #0F766E 0%, #065F46 100%);
-    }
-
-    /* Toast notification */
     @keyframes slide-in-right {
       from { transform: translateX(100%); opacity: 0; }
       to { transform: translateX(0); opacity: 1; }
     }
     .toast-enter {
-      animation: slide-in-right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      animation: slide-in-right 0.25s cubic-bezier(0.16, 1, 0.3, 1);
     }
 
-    /* Sidebar nav active state */
+    /* Sidebar nav active state (Royal Plum Gradient) */
     .nav-tab.active-nav {
-      background: linear-gradient(135deg, #0F766E, #059669);
-      color: white;
-      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+      background: linear-gradient(to right, #160054, #2B1B6B);
+      color: #FFFFFF !important;
+      box-shadow: 0 2px 8px rgba(22, 0, 84, 0.18);
+    }
+    .nav-tab.active-nav .nav-icon,
+    .nav-tab.active-nav .nav-pill {
+      color: #FFFFFF;
     }
   </style>
 </head>
-<body class="flex flex-col md:flex-row bg-slate-50 min-h-screen text-slate-900 antialiased selection:bg-teal-100 selection:text-teal-900">
+<body class="min-h-screen w-full bg-light-surface text-light-on-surface font-body flex flex-col lg:flex-row antialiased selection:bg-light-surface-variant selection:text-light-primary">

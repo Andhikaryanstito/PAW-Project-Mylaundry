@@ -1,85 +1,88 @@
-<!-- MODAL POPUP: NOTA DIGITAL & WHATSAPP SENDER (PRD US-04 & US-05) -->
-<div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-  <div class="bg-white rounded-3xl max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200 transform transition-all duration-300 scale-95 opacity-0" id="modal-box">
-    
-    <!-- Modal Header (Fixed at top - Fresh Eco-Clean Deep Teal) -->
-    <div class="bg-teal-800 px-5 py-4 text-white flex items-center justify-between flex-shrink-0">
-      <div class="flex items-center space-x-2.5">
-        <span class="text-xl">🧾</span>
+<!-- MODAL POPUP: NOTA DIGITAL & WHATSAPP SENDER (ATELIER LUXE) -->
+<div id="receipt-modal" class="hidden fixed inset-0 z-50 bg-light-inverse-surface/50 flex items-center justify-center p-3 sm:p-4">
+  <div class="bg-light-surface-container-lowest rounded-lg max-w-lg w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-light-outline-variant transform transition-all duration-300 scale-95 opacity-0" id="modal-box">
+
+    <!-- Modal Header (Royal Plum) -->
+    <div class="bg-gradient-to-r from-light-primary to-light-primary-container px-5 py-4 text-light-on-primary flex items-center justify-between flex-shrink-0">
+      <div class="flex items-center gap-3">
+        <span class="w-9 h-9 rounded-md bg-light-surface-container-lowest/15 flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+        </span>
         <div>
-          <h4 class="font-extrabold text-sm tracking-tight leading-none text-white">Nota Digital Transaksi</h4>
-          <p class="text-[11px] text-teal-100 mt-1">Tersimpan di PostgreSQL • Siap Kirim ke WhatsApp</p>
+          <h4 class="font-headline text-title-lg text-light-on-primary leading-none">Nota Digital Transaksi</h4>
+          <p class="font-body text-body-sm text-light-inverse-primary mt-1">Tersimpan di PostgreSQL · Siap Kirim WhatsApp</p>
         </div>
       </div>
-      <button onclick="closeReceiptModal()" class="w-7 h-7 rounded-lg bg-teal-900/60 hover:bg-teal-900 text-teal-100 flex items-center justify-center text-xs font-bold transition">
-        ✕
+      <button type="button" onclick="closeReceiptModal()" aria-label="Tutup Nota"
+        class="w-8 h-8 rounded-full bg-light-surface-container-lowest/10 hover:bg-light-surface-container-lowest/20 text-light-on-primary flex items-center justify-center transition cursor-pointer">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
       </button>
     </div>
 
-    <!-- Receipt Content (Scrollable if screen is short) -->
-    <div class="p-4 sm:p-5 space-y-3.5 text-xs overflow-y-auto flex-1 font-sans">
-      
-      <!-- Receipt Header -->
-      <div class="bg-slate-50 rounded-2xl p-3.5 border border-dashed border-slate-300 text-center space-y-0.5">
-        <p class="text-slate-500 font-bold uppercase tracking-widest text-[9px]">MYLAUNDRY CABANG BANTUL</p>
-        <h3 class="text-base sm:text-lg font-black text-slate-900 tracking-tight font-mono" id="receipt-id">#ORD-103</h3>
-        <p class="text-slate-500 text-[10px]" id="receipt-date">29 Oktober 2026 • Kasir: Sarah</p>
+    <!-- Receipt Content -->
+    <div class="p-5 space-y-4 overflow-y-auto flex-1">
+      <div class="bg-light-surface-container-low rounded-md p-4 border border-dashed border-light-outline-variant text-center space-y-1">
+        <p class="font-label text-label-sm text-light-secondary uppercase tracking-widest">MYLAUNDRY CABANG BANTUL</p>
+        <h3 class="font-mono text-headline-md text-light-primary font-semibold tabular-nums" id="receipt-id">#ORD-103</h3>
+        <p class="font-mono text-mono-sm text-light-on-surface-variant" id="receipt-date">29 Oktober 2026 • Kasir: Sarah</p>
       </div>
 
-      <!-- Receipt Rows (Compact) -->
-      <div class="space-y-1.5 py-0.5">
-        <div class="flex justify-between py-1 border-b border-slate-100">
-          <span class="text-slate-500 font-medium">Nama Pelanggan:</span>
-          <span class="font-extrabold text-slate-900" id="receipt-cust">Budi Santoso</span>
+      <dl class="divide-y divide-light-outline-variant/60 text-body-sm">
+        <div class="py-2 flex justify-between gap-3">
+          <dt class="text-light-on-surface-variant">Nama Pelanggan</dt>
+          <dd class="font-label text-label-md text-light-on-surface" id="receipt-cust">Budi Santoso</dd>
         </div>
-        <div class="flex justify-between py-1 border-b border-slate-100">
-          <span class="text-slate-500 font-medium">Nomor WhatsApp:</span>
-          <span class="font-mono font-bold text-slate-800" id="receipt-phone">081234567890</span>
+        <div class="py-2 flex justify-between gap-3">
+          <dt class="text-light-on-surface-variant">Nomor WhatsApp</dt>
+          <dd class="font-mono text-mono-md text-light-on-surface tabular-nums" id="receipt-phone">081234567890</dd>
         </div>
-        <div class="flex justify-between py-1 border-b border-slate-100">
-          <span class="text-slate-500 font-medium">Layanan &amp; Berat:</span>
-          <span class="font-bold text-slate-800" id="receipt-pkg">Cuci Reguler (3.5 Kg)</span>
+        <div class="py-2 flex justify-between gap-3">
+          <dt class="text-light-on-surface-variant">Layanan &amp; Berat</dt>
+          <dd class="font-label text-label-md text-light-on-surface" id="receipt-pkg">Cuci Reguler (3.5 Kg)</dd>
         </div>
-        <div class="flex justify-between py-1 border-b border-slate-100">
-          <span class="text-slate-500 font-medium">Keterangan:</span>
-          <span class="font-medium text-slate-700" id="receipt-notes">Pakaian harian campur</span>
+        <div class="py-2 flex justify-between gap-3">
+          <dt class="text-light-on-surface-variant">Keterangan</dt>
+          <dd class="font-body text-light-on-surface" id="receipt-notes">Pakaian harian campur</dd>
         </div>
-        <div class="flex justify-between py-1 border-b border-slate-100">
-          <span class="text-slate-500 font-medium">Status Bayar:</span>
-          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-50 text-teal-800 border border-teal-200" id="receipt-pay-status">Lunas (Tunai)</span>
+        <div class="py-2 flex justify-between items-center gap-3">
+          <dt class="text-light-on-surface-variant">Status Bayar</dt>
+          <dd><span class="px-2.5 py-0.5 rounded-full font-label text-label-sm bg-success-container text-on-success-container" id="receipt-pay-status">Lunas (Tunai)</span></dd>
         </div>
-        <div class="flex justify-between py-1.5 border-b-2 border-slate-300 text-sm">
-          <span class="font-black text-slate-900">TOTAL BAYAR:</span>
-          <span class="font-black text-teal-800 text-base font-mono" id="receipt-total">Rp 24.500</span>
-        </div>
-        <div class="bg-teal-50/70 rounded-xl p-2.5 border border-teal-100 text-center space-y-0.5">
-          <p class="text-[9px] font-bold uppercase tracking-wider text-teal-800">Perkiraan Siap Ambil</p>
-          <p class="font-black text-xs text-teal-950" id="receipt-ready">Sabtu, 31 Okt 2026 - 15:00 WIB</p>
-        </div>
+      </dl>
+
+      <div class="rounded-md bg-gradient-to-br from-light-inverse-primary/20 via-light-surface-container-lowest to-success-container/60 border border-light-primary/15 p-3.5 flex items-center justify-between gap-3">
+        <span class="font-label text-label-sm text-light-secondary uppercase tracking-wider">Total Bayar</span>
+        <span class="font-title font-semibold text-headline-md text-light-primary tabular-nums" id="receipt-total">Rp 24.500</span>
       </div>
 
-      <!-- WhatsApp Chat Preview (Max Height with internal scroll) -->
-      <div class="bg-[#EFEAE2] rounded-2xl p-3 space-y-1.5 border border-slate-300/80">
-        <div class="flex items-center justify-between text-[10px] text-emerald-900 font-bold">
-          <span class="flex items-center">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 mr-1.5"></span>
+      <div class="rounded-md bg-light-surface-container-low border border-light-outline-variant/80 px-3.5 py-2.5 text-center space-y-0.5">
+        <p class="font-label text-label-sm uppercase tracking-wider text-light-secondary">Perkiraan Siap Ambil</p>
+        <p class="font-title font-semibold text-title-md text-light-on-surface tabular-nums" id="receipt-ready">Sabtu, 31 Okt 2026 - 15:00 WIB</p>
+      </div>
+
+      <!-- WhatsApp Draft Preview -->
+      <div class="rounded-md bg-gradient-to-br from-success-container/40 to-success-container/80 border border-light-secondary/25 p-3.5 space-y-2">
+        <div class="flex items-center justify-between text-on-success-container">
+          <span class="flex items-center gap-1.5 font-label text-label-sm uppercase tracking-wider">
+            <span class="w-1.5 h-1.5 rounded-full bg-light-secondary"></span>
             Pratinjau Pesan WhatsApp
           </span>
-          <span class="font-mono text-slate-500 text-[9px]">wa.me format</span>
+          <span class="font-mono text-mono-sm opacity-75">wa.me</span>
         </div>
-        <div class="bg-white rounded-xl p-2.5 text-[11px] font-mono text-slate-800 whitespace-pre-line border border-slate-200 shadow-2xs leading-relaxed max-h-32 overflow-y-auto" id="wa-text-preview">
+        <div class="bg-light-surface-container-lowest rounded p-3 font-mono text-mono-sm text-light-on-surface whitespace-pre-line border border-light-outline-variant/60 leading-relaxed max-h-32 overflow-y-auto" id="wa-text-preview">
         </div>
       </div>
-
     </div>
 
-    <!-- Sticky Action Buttons at Bottom (Selalu terlihat!) -->
-    <div class="p-3.5 sm:px-5 bg-slate-50 border-t border-slate-200 flex items-center space-x-2.5 flex-shrink-0">
-      <button onclick="openWhatsAppURL()" class="flex-1 py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs rounded-xl shadow-xs transition flex items-center justify-center space-x-2">
-        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.592 2.654-.696c1 .587 1.708.835 2.806.835 3.18 0 5.767-2.587 5.768-5.766.001-3.182-2.585-5.768-5.768-5.768zm7.168 5.765c-.002 3.954-3.218 7.17-7.17 7.17-1.22 0-2.368-.31-3.376-.856l-3.953 1.036 1.054-3.856c-.61-1.056-.933-2.26-.934-3.494.002-3.954 3.219-7.17 7.171-7.17 3.953.001 7.17 3.218 7.17 7.17z"/></svg>
-        <span>KIRIM NOTA KE WHATSAPP ➔</span>
+    <!-- Action Buttons -->
+    <div class="px-5 py-3.5 bg-light-surface-container-low border-t border-light-outline-variant flex items-center gap-2.5 flex-shrink-0">
+      <button type="button" onclick="openWhatsAppURL()"
+        class="flex-1 py-2.5 px-4 bg-gradient-to-r from-light-primary to-light-primary-container hover:opacity-95 text-light-on-primary font-label text-label-lg rounded-md shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">send</span>
+        <span>Kirim Nota ke WhatsApp</span>
       </button>
-      <button onclick="closeReceiptModal()" class="py-3 px-4 bg-white hover:bg-slate-100 text-slate-700 font-bold rounded-xl border border-slate-200 transition text-xs flex-shrink-0">
+      <button type="button" onclick="closeReceiptModal()"
+        class="py-2.5 px-4 bg-light-surface-container-lowest hover:bg-light-surface-container text-light-on-surface font-label text-label-md rounded-md border border-light-outline-variant transition flex-shrink-0 cursor-pointer">
         Tutup
       </button>
     </div>

@@ -1,20 +1,24 @@
-<!-- WEATHER ALERT BANNER (PRD F-07 & US-06 & Figma Wireframe) -->
-<div id="weather-banner" class="hidden bg-amber-50 border-b border-amber-200 px-6 py-3 transition-all">
-  <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-    <div class="flex items-center space-x-3">
-      <span class="text-2xl">⚠️</span>
+<!-- WEATHER ALERT BANNER (ATELIER LUXE) -->
+<div id="weather-banner" class="hidden bg-champagne-soft/90 border-b border-champagne/30 px-gutter-xl py-3 transition-all">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <span class="w-9 h-9 rounded-md bg-champagne/15 text-champagne flex items-center justify-center shrink-0">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">rainy</span>
+      </span>
       <div>
-        <p class="text-xs font-bold text-amber-900 uppercase tracking-wide">Peringatan Kendala Cuaca</p>
-        <p class="text-xs text-amber-800 font-medium mt-0.5">
+        <p class="font-label text-label-md text-on-champagne-soft uppercase tracking-wider">Peringatan Kendala Cuaca</p>
+        <p class="font-body text-body-sm text-on-champagne-soft/90 mt-0.5">
           Prakiraan cuaca mendeteksi <strong>potensi hujan lebat</strong> di sekitar toko. Waktu pengeringan pakaian berpotensi terlambat ~3 jam.
         </p>
       </div>
     </div>
-    <div class="flex items-center space-x-2">
-      <button onclick="askAIWeatherDraft()" class="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-sm transition flex items-center space-x-1.5">
-        <span>💬 Kirim Pesan Delay Cuaca (WA)</span>
+    <div class="flex items-center gap-2">
+      <button type="button" onclick="askAIWeatherDraft()"
+        class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-md bg-light-secondary hover:opacity-95 text-light-on-secondary font-label text-label-sm shadow-xs transition cursor-pointer">
+        <span class="material-symbols-outlined text-body-md" aria-hidden="true">chat</span>
+        <span>Kirim Pesan Delay Cuaca (WA)</span>
       </button>
-      <button onclick="toggleWeather()" class="text-amber-700 hover:text-amber-900 text-xs font-medium px-2 py-1">Tutup</button>
+      <button type="button" onclick="toggleWeather()" class="px-3 py-1.5 rounded-md text-on-champagne-soft hover:bg-champagne/15 font-label text-label-sm transition cursor-pointer">Tutup</button>
     </div>
   </div>
 </div>

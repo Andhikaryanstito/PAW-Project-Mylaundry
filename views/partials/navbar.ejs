@@ -1,134 +1,137 @@
-<!-- SIDEBAR VERTICAL KIRI (FRESH ECO-LUXE THEME - MYLAUNDRY POS) -->
-<aside class="hidden md:flex w-64 bg-white border-r border-slate-200/90 flex-shrink-0 flex-col justify-between sticky top-0 h-screen z-30 select-none shadow-sm font-sans">
-  
-  <!-- BAGIAN ATAS: LOGO & BRAND -->
-  <div>
-    <!-- Brand Header -->
-    <div class="px-5 py-4 border-b border-slate-200/80 flex items-center space-x-3 bg-gradient-to-b from-slate-50/80 to-white">
-      <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-teal-600 via-teal-700 to-emerald-700 flex items-center justify-center text-white shadow-md shadow-teal-700/20 ring-2 ring-teal-500/20 text-xl font-bold">
-        🧺
+<!-- PERSISTENT ATELIER LUXE SIDEBAR (MYLAUNDRY POS) -->
+<aside class="w-full lg:w-64 shrink-0 bg-light-surface-container-low border-b lg:border-b-0 lg:border-r border-light-outline-variant flex flex-col justify-between p-gutter-lg gap-gutter-md lg:sticky lg:top-0 lg:h-screen z-30 select-none">
+
+  <!-- TOP: BRAND MARK & NAVIGATION -->
+  <div class="flex flex-col gap-gutter-lg">
+    <!-- Brand Mark -->
+    <div class="flex items-center gap-gutter-md">
+      <div class="w-9 h-9 rounded-full bg-gradient-to-br from-light-secondary via-light-primary-container to-light-primary text-light-on-primary flex items-center justify-center shrink-0 shadow-xs" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"></rect>
+          <path d="M3 10h18"></path>
+          <circle cx="12" cy="15" r="2.5"></circle>
+        </svg>
       </div>
-      <div>
-        <h1 class="text-sm font-black tracking-tight text-slate-900 leading-none">
-          MyLaundry <span class="text-teal-700 font-black">POS</span>
-        </h1>
-        <div class="flex items-center space-x-1.5 text-[10px] text-slate-500 font-semibold mt-1">
-          <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-          <span class="text-emerald-700 font-extrabold">Cabang Bantul</span>
-          <span class="text-slate-300">•</span>
-          <span class="text-slate-400">Shift Buka</span>
+      <div class="flex flex-col min-w-0">
+        <div class="flex items-baseline gap-gutter-xs">
+          <span class="font-headline text-title-lg text-light-primary leading-none">MyLaundry</span>
+          <span class="font-mono text-mono-sm text-light-tertiary">POS</span>
+        </div>
+        <div class="flex items-center gap-gutter-xs mt-1">
+          <span class="w-1.5 h-1.5 rounded-full bg-light-secondary shrink-0 animate-pulse" aria-hidden="true"></span>
+          <span class="font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">Cabang Bantul · Buka</span>
         </div>
       </div>
     </div>
 
-    <!-- Menu Navigasi Utama -->
-    <nav class="p-3 space-y-1 text-xs">
-      <div class="px-3 py-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-        Operasional Kasir
+    <!-- Navigation Groups -->
+    <nav aria-label="Menu Utama Kasir" class="flex flex-col gap-gutter-md">
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider px-gutter-sm">Operasional Kasir</span>
+
+        <!-- Nav 1: Antrean Cucian -->
+        <button type="button" onclick="switchTab('dashboard')" id="nav-dashboard"
+          class="nav-tab active-nav w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">grid_view</span>
+            <span class="font-label text-label-lg">Antrean Cucian</span>
+          </span>
+        </button>
+
+        <!-- Nav 2: Transaksi Baru -->
+        <button type="button" onclick="switchTab('transaksi')" id="nav-transaksi"
+          class="nav-tab w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+            <span class="font-body text-body-md font-medium">Transaksi Baru</span>
+          </span>
+        </button>
+
+        <!-- Nav 3: Status & Kirim Nota -->
+        <button type="button" onclick="switchTab('status')" id="nav-status"
+          class="nav-tab w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+            <span class="font-body text-body-md font-medium">Status &amp; Kirim Nota</span>
+          </span>
+        </button>
+
+        <!-- Nav 4: Sarah AI -->
+        <button type="button" onclick="switchTab('ai-assistant')" id="nav-ai-assistant"
+          class="nav-tab w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">auto_awesome</span>
+            <span class="font-body text-body-md font-medium">Sarah AI</span>
+          </span>
+          <span class="nav-pill font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-primary">Gemini</span>
+        </button>
       </div>
 
-      <!-- Nav 1: Dashboard Antrean -->
-      <button onclick="switchTab('dashboard')" id="nav-dashboard" class="nav-tab w-full flex items-center space-x-2.5 px-3.5 py-2.5 rounded-xl font-bold transition text-white bg-gradient-to-r from-teal-700 to-emerald-700 shadow-md shadow-teal-700/20">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-        </svg>
-        <span>Antrean Cucian</span>
-      </button>
+      <div class="flex flex-col gap-gutter-xs">
+        <span class="font-label text-label-sm text-light-on-surface-variant uppercase tracking-wider px-gutter-sm">Kelola Toko</span>
 
-      <!-- Nav 2: Transaksi Baru (POS Meja Kasir) -->
-      <button onclick="switchTab('transaksi')" id="nav-transaksi" class="nav-tab w-full flex items-center space-x-2.5 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-700 hover:text-teal-900 hover:bg-slate-100 border border-transparent">
-        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-        </svg>
-        <span>Transaksi Baru</span>
-      </button>
+        <!-- Nav 5: Pelanggan CRM -->
+        <button type="button" onclick="switchTab('pelanggan')" id="nav-pelanggan"
+          class="nav-tab w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">group</span>
+            <span class="font-body text-body-md font-medium">Pelanggan</span>
+          </span>
+          <span class="nav-pill font-mono text-mono-sm px-gutter-sm py-0.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface-variant">CRM</span>
+        </button>
 
-      <!-- Nav 3: Status Cucian & Nota -->
-      <button onclick="switchTab('status')" id="nav-status" class="nav-tab w-full flex items-center space-x-2.5 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-700 hover:text-teal-900 hover:bg-slate-100 border border-transparent">
-        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-        </svg>
-        <span>Status &amp; Kirim Nota</span>
-      </button>
-
-      <!-- Nav 4: AI Assistant (Google Gemini LLM) -->
-      <button onclick="switchTab('ai-assistant')" id="nav-ai-assistant" class="nav-tab w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-700 hover:text-teal-900 hover:bg-slate-100 border border-transparent">
-        <div class="flex items-center space-x-2.5">
-          <svg class="w-4 h-4 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" />
-          </svg>
-          <span>Sarah AI</span>
-        </div>
-        <span class="text-[9px] font-bold text-teal-800 bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200">Gemini</span>
-      </button>
-
-      <div class="pt-3 px-3 py-1.5 text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">
-        Kelola Toko
+        <!-- Nav 6: Pengaturan Toko -->
+        <button type="button" onclick="switchTab('pengaturan')" id="nav-pengaturan"
+          class="nav-tab w-full flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container hover:text-light-on-surface transition-colors duration-state-change cursor-pointer">
+          <span class="flex items-center gap-gutter-sm">
+            <span class="nav-icon material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span class="font-body text-body-md font-medium">Pengaturan Toko</span>
+          </span>
+        </button>
       </div>
-
-      <!-- Nav 5: Manajemen Pelanggan (CRM) -->
-      <button onclick="switchTab('pelanggan')" id="nav-pelanggan" class="nav-tab w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-700 hover:text-teal-900 hover:bg-slate-100 border border-transparent">
-        <div class="flex items-center space-x-2.5">
-          <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
-          </svg>
-          <span>Pelanggan</span>
-        </div>
-        <span class="text-[9px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200">CRM</span>
-      </button>
-
-      <!-- Nav 6: Pengaturan & Status Sistem -->
-      <button onclick="switchTab('pengaturan')" id="nav-pengaturan" class="nav-tab w-full flex items-center space-x-2.5 px-3.5 py-2.5 rounded-xl font-semibold transition text-slate-700 hover:text-teal-900 hover:bg-slate-100 border border-transparent">
-        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-        <span>Pengaturan Toko</span>
-      </button>
     </nav>
   </div>
 
-  <!-- BAGIAN BAWAH: STATUS INFRASTRUKTUR & PROFIL KASIR -->
-  <div class="p-3 border-t border-slate-200/80 bg-slate-50/70 space-y-2.5">
-    
-    <!-- Status Ringkas PostgreSQL & Rest API -->
-    <div class="bg-white border border-slate-200/90 rounded-xl p-2.5 shadow-2xs">
-      <div class="flex items-center justify-between text-[10px] font-bold text-slate-500 mb-1">
-        <span class="flex items-center space-x-1.5">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <span>PostgreSQL Active</span>
-        </span>
-        <span class="text-slate-400 font-mono text-[9px] bg-slate-100 px-1.5 py-0.2 rounded">v16</span>
+  <!-- BOTTOM: INFRASTRUCTURE STATUS & CASHIER SESSION -->
+  <div class="flex flex-col gap-gutter-sm">
+    <div class="rounded bg-light-surface-container-lowest border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-xs">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-light-secondary shrink-0" aria-hidden="true"></span>
+          <span class="font-label text-label-md text-light-on-surface">PostgreSQL Active</span>
+        </div>
+        <span class="font-mono text-mono-sm text-light-on-surface-variant">v16</span>
       </div>
-      <button onclick="switchTab('api-tester')" id="nav-api-tester" class="nav-tab w-full text-left px-2 py-1.5 rounded-lg text-[11px] font-bold text-slate-700 bg-slate-50 hover:bg-slate-100 border border-slate-200 transition flex items-center justify-between">
-        <span>🧪 Tester Endpoint API</span>
-        <span class="text-[9px] text-teal-700 font-mono font-bold">/api/*</span>
+      <button type="button" onclick="switchTab('api-tester')" id="nav-api-tester"
+        class="nav-tab w-full flex items-center justify-between gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant/60 text-light-on-surface-variant hover:text-light-primary transition-colors cursor-pointer">
+        <span class="flex items-center gap-gutter-xs">
+          <span class="nav-icon material-symbols-outlined text-body-md" aria-hidden="true">api</span>
+          <span class="font-body text-body-sm">Tester Endpoint API</span>
+        </span>
+        <span class="nav-pill font-mono text-mono-sm text-light-primary">/api/*</span>
       </button>
     </div>
 
-    <!-- Profil Pengguna / Kasir Tunggal: Sarah Anggraini -->
-    <div class="flex items-center justify-between px-1.5 py-0.5">
-      <div class="flex items-center space-x-2.5 min-w-0">
-        <div class="w-8 h-8 rounded-full bg-gradient-to-tr from-teal-700 to-emerald-600 text-white flex items-center justify-center font-black text-xs flex-shrink-0 shadow-xs ring-2 ring-teal-500/20">
-          SA
-        </div>
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-slate-900 truncate">
-            <%= (currentUser && currentUser.name) ? currentUser.name : 'Sarah Anggraini' %>
-          </p>
-          <div class="flex items-center space-x-1 mt-0.5">
-            <span class="text-[9px] font-bold text-teal-800 bg-teal-50 px-2 py-0.2 rounded-full border border-teal-200">Kasir &amp; Pemilik</span>
+    <!-- Cashier Profile & Logout -->
+    <div class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+      <div class="flex items-center gap-gutter-sm min-w-0">
+        <div class="p-0.5 rounded-full bg-gradient-to-br from-light-primary to-light-primary-container shrink-0">
+          <div class="w-9 h-9 rounded-full bg-light-inverse-surface text-light-on-primary flex items-center justify-center font-label text-label-md">
+            <span>SA</span>
           </div>
         </div>
+        <div class="flex flex-col min-w-0">
+          <span class="font-label text-label-lg text-light-on-surface truncate">
+            <%= (currentUser && currentUser.name) ? currentUser.name : 'Sarah Anggraini' %>
+          </span>
+          <span class="font-body text-body-sm text-light-secondary">Kasir &amp; Pemilik</span>
+        </div>
       </div>
-      <!-- Tombol Logout -->
-      <a href="/logout" title="Keluar dari Shift Kasir" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-        </svg>
+      <a href="/logout" title="Keluar dari Shift Kasir" aria-label="Keluar dari shift kasir"
+        class="inline-flex items-center justify-center w-8 h-8 rounded-sm text-light-on-surface-variant hover:bg-light-error-container hover:text-light-error transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
       </a>
     </div>
-
   </div>
 
 </aside>
