@@ -1,158 +1,217 @@
-# Website Kasir MyLaundry untuk UMKM Laundry
-> **Tugas Praktikum Pemrograman Aplikasi Web (PPAW) — Week 8**  
-> **Integrasi Database PostgreSQL dan Implementasi CRUD Lengkap dengan Arsitektur MVC**
+# MyLaundry POS — Aplikasi Web Kasir UMKM Laundry
+
+> **Project Berkelanjutan Mata Kuliah Pengembangan Aplikasi Web (PPAW — Week 7 s.d. Week 15)**  
+> Aplikasi Point of Sale (POS) kasir laundry berbasis Node.js, Express, EJS, dan PostgreSQL yang dilengkapi REST API CRUD, AI Assistant (Google Gemini), Security Hardening, Telegram Bot Admin, Performance Monitoring, dan Load Testing.
 
 **Identitas Mahasiswa:**
 - **Nama:** Andhika Ryan Stito
 - **NIM:** 20240140263
 - **Kelas:** PPAW - TI503P (Kelas D - Individu)
-- **Nama Project:** `PAW-Project-MyLaundry`
-- **Repository GitHub:** [https://github.com/Andhikaryanstito/PAW-Project-Mylaundry](https://github.com/Andhikaryanstito/PAW-Project-Mylaundry)
+- **Repository:** [Andhikaryanstito/PAW-Project-Mylaundry](https://github.com/Andhikaryanstito/PAW-Project-Mylaundry)
 
 ---
 
-## 📌 Ringkasan Implementasi Tugas Week 8
+## ✨ Fitur Utama Aplikasi
 
-| Kriteria Tugas Week 8 | Status | Deskripsi Implementasi |
-| :--- | :---: | :--- |
-| **1. Integrasi Database** | ✅ Selesai | Terhubung ke **PostgreSQL 18** database `mylaundry` melalui connection pool `pg.Pool` pada `config/database.js`. Tabel utama `products` menyimpan katalog layanan laundry secara permanen. |
-| **2. Endpoint CRUD (REST API)** | ✅ Selesai | Menyediakan seluruh endpoint CRUD terhubung langsung ke PostgreSQL:<br>• `GET /api/produk` (Read All)<br>• `GET /api/produk/:id` (Read Detail by ID)<br>• `POST /api/produk` (Create data baru)<br>• `PUT /api/produk/:id` (Update data berdasarkan ID)<br>• `DELETE /api/produk/:id` (Delete data berdasarkan ID)<br>• `GET /api/status` (Status server & status koneksi DB). |
-| **3. Pengembangan Frontend** | ✅ Selesai | Frontend EJS menampilkan katalog layanan langsung dari PostgreSQL. Dilengkapi antarmuka CRUD lengkap: **Tombol Tambah Layanan** (+ Modal Create), **Tombol Edit** (+ Modal Update), dan **Tombol Hapus** (Delete konfirmasi). |
-| **4. Pengujian Backend & Frontend** | ✅ Selesai | Seluruh operasi CRUD telah diuji dan berfungsi dua arah (Postman / Thunder Client / Browser dan Interactive API Console di web). |
-| **5. Middleware Logger** | ✅ Selesai | Middleware pada `middlewares/logger.js` mencatat setiap request HTTP: `Timestamp`, `Method (GET, POST, PUT, DELETE)`, `Path/Endpoint`, `HTTP Status Code`, dan durasi response pada terminal/console backend. |
-| **6. Arsitektur MVC & Keamanan** | ✅ Selesai | Mempertahankan arsitektur MVC. File sensitif `.env` dikunci di `.gitignore` dan hanya menyertakan template `.env.example` di repository publik. |
-
----
-
-## 🚀 Daftar Endpoint REST API (CRUD Lengkap)
-
-| Method | Endpoint | Deskripsi Operasi | Contoh Payload (JSON) / Response |
-| :---: | :--- | :--- | :--- |
-| **GET** | `/api/status` | Cek status server, uptime, dan status koneksi PostgreSQL | `{ "status": "success", "database": { "engine": "PostgreSQL", "status": "connected" } }` |
-| **GET** | `/api/produk` | Mengambil seluruh katalog produk dari database (Array JSON) | `[ { "id": 1, "nama": "Cuci Reguler", "harga": 7000, "satuan": "kg" }, ... ]` |
-| **GET** | `/api/produk/:id` | Mengambil detail 1 produk berdasarkan ID | Response: `{ "status": "success", "data": { "id": 1, ... } }` |
-| **POST** | `/api/produk` | Menambahkan data produk baru ke database (Create) | Request: `{ "nama": "Cuci Karpet", "harga": 25000, "satuan": "meter", "estimasi_jam": 48 }` |
-| **PUT** | `/api/produk/:id` | Memperbarui informasi produk berdasarkan ID (Update) | Request: `{ "harga": 8000, "durasi_label": "2 Hari" }` |
-| **DELETE** | `/api/produk/:id` | Menghapus data produk secara permanen dari database | Response: `{ "status": "success", "message": "Produk berhasil dihapus" }` |
+1. **Manajemen Kasir & Antrean Cucian (POS Web):**
+   - Pencatatan pesanan laundry baru (`POST /api/pesanan`), kalkulasi total harga otomatis, estimasi waktu selesai, serta pembaruan status pengerjaan (`Diproses`, `Siap Diambil`, `Selesai`, `Diambil`, `Menumpuk`) dan pembayaran (`Tunai`, `QRIS`).
+   - Manajemen data pelanggan (CRM) serta nota digital dengan tautan WhatsApp (`wa.me`).
+2. **CRUD Layanan Laundry Terhubung PostgreSQL:**
+   - Operasi penuh `GET`, `POST`, `PUT`, `DELETE` pada `/api/produk` dan pencarian aman dengan parameterized query (`?q=`).
+3. **AI Assistant "Sarah AI" (Google Gemini API):**
+   - Endpoint `POST /api/chat` untuk tanya-jawab konteks toko (paket layanan, harga, antrean cucian, dan draf pesan WhatsApp pelanggan).
+   - Dilengkapi backend guardrails: validasi input kosong/spasi, batas panjang pesan, anti-XSS, anti-prompt injection, penolakan topik di luar domain laundry, serta error handling terstruktur (`429` / `503`).
+4. **Integrasi Telegram Bot Admin (Long Polling):**
+   - Notifikasi otomatis ke Telegram admin saat pesanan baru dibuat atau status cucian diubah (aman dengan `try/catch` sehingga transaksi web tetap berjalan jika Telegram gagal).
+   - Command interaktif admin (`/start`, `/antrean`, `/layanan`, `/cek <id>`, `/help`) yang dibatasi khusus `TELEGRAM_CHAT_ID` admin terdaftar dan berbagi model data secara DRY.
+5. **Keamanan Aplikasi (Security Hardening):**
+   - Security headers & CSP via `helmet`, proteksi brute-force & spam via `express-rate-limit`, sanitasi input HTML/XSS, validasi ketat server-side, dan cookie sesi `HttpOnly`.
+6. **Performance Monitoring, Structured Logging & Load Testing:**
+   - Middleware logger dengan `X-Request-Id`, `response_time_ms`, log JSON terstruktur (tanpa data sensitif), dan perekaman metrik (`p50`, `p95`, `p99`, total request, error `5xx`, memory usage).
+   - Endpoint `GET /health`, `GET /ready`, dan `GET /api/metrics`, serta script load testing di `scripts/loadTest.js`.
 
 ---
 
-## 🔑 Akun Uji Coba Login Kasir (Demo)
+## 🛠️ Teknologi & Dependency
 
-Sistem telah dilengkapi dengan data akun kasir untuk pengujian:
-
-| Role / Nama Akun | Username / Email | Password | Keterangan |
-| :--- | :--- | :--- | :--- |
-| **Kasir Utama (Sarah Anggraini)** | `sarah` atau `sarah@mylaundry.com` | `password` atau `123456` | Pemilik & Kasir MyLaundry (Sesuai Persona PRD) |
-| **Administrator Toko** | `admin` atau `admin@mylaundry.com` | `admin` atau `123456` | Hak akses penuh sistem & pengujian praktikum |
+- **Runtime & Framework:** Node.js, Express `^5.3.0`, EJS `^7.0.2`
+- **Database:** PostgreSQL (`pg ^8.23.1`)
+- **AI & Bot Integration:** `@google/genai`, `@google/generative-ai`, `node-telegram-bot-api ^2.5.0`
+- **Security & Config:** `helmet ^8.3.0`, `express-rate-limit ^8.7.5`, `dotenv ^18.0.10`
+- **Testing & Coverage:** `vitest ^5.1.2`, `supertest ^7.3.2`, `@vitest/coverage-v8 ^5.1.2`
 
 ---
 
-## 📂 Struktur Folder Proyek (MVC Architecture)
+## 📂 Struktur Folder Project
 
-```
-pertemuan8/PAW-Project-MyLaundry/
+```text
+PAW-Project-MyLaundry/
+├── bot/
+│   ├── handlers/
+│   │   ├── adminGuard.js         # Pembatasan akses command khusus Admin Telegram
+│   │   ├── antrean.handler.js    # Handler /antrean, /pesanan, /omzet, dan /cek
+│   │   ├── layanan.handler.js    # Handler /layanan dan /produk
+│   │   └── start.handler.js      # Handler /start, /help, dan reply keyboard
+│   └── bot.js                    # Registrasi handler & inisiasi Long Polling
 ├── config/
-│   ├── appConfig.js          # Konfigurasi aplikasi, port, environment & identitas UMKM
-│   └── database.js           # Konfigurasi koneksi pool PostgreSQL (pg.Pool) & query helper
-├── models/
-│   ├── productModel.js       # Model data produk (CRUD SQL query langsung ke PostgreSQL)
-│   ├── orderModel.js         # Model data antrean cucian & kalkulasi statistik toko
-│   ├── customerModel.js      # Model data pelanggan langganan (autocomplete)
-│   └── userModel.js          # Model autentikasi kasir & admin
-├── middlewares/
-│   ├── logger.js             # Middleware logger pencatat HTTP request & response (GET, POST, PUT, DELETE)
-│   └── auth.js               # Middleware proteksi route login berbasis cookie
+│   ├── appConfig.js              # Konfigurasi aplikasi, port, dan profil toko
+│   ├── database.js               # Konfigurasi & connection pool PostgreSQL (dbConfig, query)
+│   ├── gemini.js                 # Konfigurasi Google Gemini API & model aktif
+│   └── telegram.js               # Konfigurasi bot Telegram & validasi Admin Chat ID
 ├── controllers/
-│   ├── apiController.js      # Controller REST API CRUD (/api/status & /api/produk)
-│   ├── pageController.js     # Controller render halaman frontend EJS dengan data PostgreSQL
-│   └── authController.js     # Controller login & logout kasir
+│   ├── apiController.js          # REST API CRUD, transaksi kasir, /health, /ready, /api/metrics
+│   ├── authController.js         # Autentikasi login & logout kasir
+│   ├── chat.controller.js        # Controller endpoint AI Assistant (/api/chat)
+│   └── pageController.js         # Controller render halaman EJS (/ , /api-docs)
+├── middlewares/
+│   ├── auth.js                   # Proteksi sesi login kasir (requireAuth, guestOnly)
+│   ├── logger.js                 # Structured JSON logger, X-Request-Id, dan recorder metrik
+│   ├── rateLimiter.js            # Rate limiter global, login, dan AI chat
+│   ├── sanitizer.js              # Sanitasi input teks terhadap karakter berbahaya
+│   ├── validateChatInput.js      # Validasi input & guardrails AI Assistant
+│   └── validator.js              # Validasi server-side produk, pesanan, pelanggan, login
+├── models/
+│   ├── customerModel.js          # Model database pelanggan
+│   ├── orderModel.js             # Model pesanan, statistik antrean, & cache fallback
+│   ├── productModel.js           # Model layanan laundry (parameterized SQL queries)
+│   └── userModel.js              # Model akun kasir & profil pengguna
+├── public/                       # Aset frontend statis (CSS/JS client-side)
 ├── routes/
-│   ├── apiRoutes.js          # Routing untuk endpoint REST API CRUD
-│   └── webRoutes.js          # Routing untuk halaman web browser
-├── views/
-│   ├── partials/
-│   │   ├── header.ejs        # Head tag, CDN Tailwind CSS, font Plus Jakarta Sans
-│   │   ├── navbar.ejs        # Navigation bar & status buka toko
-│   │   ├── productModals.ejs # Modal dialog Tambah & Edit Layanan + client-side JS CRUD
-│   │   ├── receiptModal.ejs  # Modal nota digital & tombol kirim ke WhatsApp (wa.me)
-│   │   ├── weatherBanner.ejs # Peringatan cuaca hujan lebat
-│   │   └── footer.ejs        # Footer identitas mahasiswa & mata kuliah
-│   ├── index.ejs             # Halaman utama POS kasir & tabel CRUD database PostgreSQL
-│   ├── login.ejs             # Halaman login kasir modern
-│   └── apiDocs.ejs           # Halaman dokumentasi & interactive tester REST API
+│   ├── apiRoutes.js              # Routing /api/*
+│   ├── chat.routes.js            # Routing /api/chat & /api/chat/status
+│   └── webRoutes.js              # Routing halaman web (/login, /, /api-docs)
+├── scripts/
+│   └── loadTest.js               # Script load testing HTTP (p50, p95, p99, RPS)
+├── services/
+│   ├── gemini.service.js         # Komunikasi Gemini API, context builder, & fallback
+│   ├── metrics.service.js        # Kalkulasi metrik performa p50/p95/p99 & memory usage
+│   └── telegram.service.js       # Service DRY notifikasi & formatter data Telegram
+├── tests/
+│   ├── integration/              # Integration tests (auth, chat, products, security, monitoring)
+│   ├── unit/                     # Unit tests (controllers, services, middlewares, utils)
+│   └── setup/test-setup.js       # Setup environment pengujian Vitest
 ├── utils/
-│   └── formatter.js          # Helper mata uang (Rp), tanggal lokal, kalkulator estimasi jam
-├── .env.example              # Template variabel environment database (aman untuk GitHub)
-├── app.js                    # Entry point inisialisasi Express, koneksi DB, middleware & router
-├── database.sql              # Skrip pembuatan tabel PostgreSQL & seed data awal
-├── package.json              # Dependensi express, ejs, pg, dotenv, dan script runner
-└── README.md                 # Dokumentasi panduan instalasi & pengujian
+│   └── formatter.js              # Helper format Rupiah, tanggal lokal, nomor WA, & estimasi
+├── views/                        # Template EJS (index.ejs, login.ejs, apiDocs.ejs, partials/)
+├── .env.example                  # Template variabel environment (tanpa kredensial rahasia)
+├── app.js                        # Entry point Express, middleware, routing, & startBot()
+├── database.sql                  # Skema tabel & seed data PostgreSQL
+├── package.json                  # Daftar dependency dan npm scripts
+└── vitest.config.js              # Konfigurasi Vitest
 ```
 
 ---
 
-## ⚙️ Cara Menjalankan & Menguji Proyek
+## ⚙️ Persyaratan Instalasi & Konfigurasi Environment
 
-### 1. Prasyarat Database
-Pastikan server **PostgreSQL** aktif (port default: `5432`). Jika database belum dibuat, jalankan skrip `database.sql` pada pgAdmin 4 atau terminal psql:
+### 1. Prasyarat
+- **Node.js** v18+ (disarankan v20+ / v24)
+- **PostgreSQL** aktif (port default `5432`)
+- Akun **Google AI Studio** (untuk `GEMINI_API_KEY`) dan bot **Telegram** dari `@BotFather` (opsional jika hanya menguji web tanpa bot)
+
+### 2. Setup Database
+Buat database `mylaundry` di PostgreSQL lalu jalankan skrip `database.sql`:
 ```sql
 CREATE DATABASE mylaundry;
 ```
-Lalu jalankan isi file `database.sql`.
 
-### 2. Konfigurasi Variabel Lingkungan (.env)
-Buat file `.env` di root project (salin dari `.env.example`):
+### 3. Konfigurasi `.env`
+Salin `.env.example` menjadi `.env` dan isi nilai sesuai lingkungan lokal kamu (file `.env` diabaikan oleh `.gitignore`):
 ```ini
 PORT=3000
+
 DB_HOST=localhost
 DB_PORT=5432
 DB_USER=postgres
-DB_PASSWORD=admin123
+DB_PASSWORD=your_password
 DB_NAME=mylaundry
+
+# Konfigurasi Google Gemini AI
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
+
+# Konfigurasi Telegram Bot
+TELEGRAM_BOT_TOKEN=your_telegram_bot_token_here
+TELEGRAM_CHAT_ID=your_telegram_chat_id_here
 ```
-
-### 3. Instalasi Dependensi & Jalankan Server
-```bash
-# Masuk ke folder project
-cd "d:\SEMESTER 5\PAW\pertemuan8\PAW-Project-MyLaundry"
-
-# Instal dependensi (express, ejs, pg, dotenv)
-npm install
-
-# Jalankan server
-npm start
-# atau mode auto-reload:
-npm run dev
-```
-
-### 4. Buka di Browser
-- **Frontend Utama Kasir MyLaundry:** [http://localhost:3000](http://localhost:3000)
-- **Interactive REST API Console:** [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
-- **Endpoint Status Aplikasi:** [http://localhost:3000/api/status](http://localhost:3000/api/status)
-- **Endpoint Katalog Produk:** [http://localhost:3000/api/produk](http://localhost:3000/api/produk)
 
 ---
 
-## 📝 Contoh Output Log Terminal (Middleware Logger)
+## 🚀 Cara Instalasi & Menjalankan Aplikasi
 
-Ketika aplikasi diakses dan operasi CRUD dijalankan:
-```
-==================================================================
-🧺  SERVER MYLAUNDRY POS (WEEK 8 - DATABASE & CRUD) BERJALAN
-==================================================================
-🌐  Alamat Frontend  : http://localhost:3000
-📡  Endpoint Status  : http://localhost:3000/api/status
-📦  CRUD Produk API  : http://localhost:3000/api/produk
-🧪  Interactive Docs : http://localhost:3000/api-docs
-📝  Middleware Logger: AKTIF (GET, POST, PUT, DELETE, Path, Status)
-------------------------------------------------------------------
-[DATABASE] Berhasil terhubung ke PostgreSQL! DB: mylaundry
-==================================================================
+```powershell
+# 1. Masuk ke folder project
+cd "D:\SEMESTER 5\PAW\pertemuan8\PAW-Project-MyLaundry"
 
-[2026-11-10 23:55:01] GET    /                         Status: 200 (18ms)
-[2026-11-10 23:55:04] GET    /api/produk               Status: 200 (5ms)
-[2026-11-10 23:55:10] POST   /api/produk               Status: 201 (12ms)
-[2026-11-10 23:55:15] PUT    /api/produk/1             Status: 200 (9ms)
-[2026-11-10 23:55:20] DELETE /api/produk/6             Status: 200 (7ms)
+# 2. Install seluruh dependency
+npm install
+
+# 3. Jalankan server web + Telegram Bot (Long Polling)
+npm start
+
+# atau mode auto-reload saat development:
+npm run dev
 ```
+
+Setelah server berjalan di `http://localhost:3000`:
+- **Halaman Login Kasir:** `http://localhost:3000/login` *(Demo: username `sarah` / password `password`, atau `admin` / `admin`)*
+- **Dashboard Kasir POS:** `http://localhost:3000/` *(membutuhkan login)*
+- **Interactive API Console:** `http://localhost:3000/api-docs`
+
+---
+
+## 📡 Daftar Endpoint Utama
+
+### A. Monitoring & Health Check
+| Method | Endpoint | Deskripsi |
+| :---: | :--- | :--- |
+| `GET` | `/health` | Liveness check proses server (`200 ok`) |
+| `GET` | `/ready` | Readiness check koneksi database PostgreSQL (`200` / `503`) |
+| `GET` | `/api/metrics` | Ringkasan metrik performa (`p50`, `p95`, `p99`, `totalRequests`, `error5xx`, `memoryUsage`) |
+| `GET` | `/api/status` | Informasi status server, database, dan profil toko |
+
+### B. Layanan, Transaksi Kasir & Pelanggan
+| Method | Endpoint | Deskripsi |
+| :---: | :--- | :--- |
+| `GET` | `/api/produk` | Mengambil seluruh layanan laundry (mendukung `?q=kata_kunci`) |
+| `GET` | `/api/produk/:id` | Detail satu layanan laundry |
+| `POST` | `/api/produk` | Menambah layanan baru (validasi & sanitasi server-side) |
+| `PUT` | `/api/produk/:id` | Memperbarui data layanan |
+| `DELETE` | `/api/produk/:id` | Menghapus layanan |
+| `GET` | `/api/antrean` | Daftar antrean cucian dan ringkasan statistik |
+| `POST` | `/api/pesanan` | Membuat transaksi pesanan baru (+ notifikasi otomatis ke Telegram Admin) |
+| `PATCH` | `/api/pesanan/:id/status` | Mengubah status cucian (`Diproses`, `Siap Diambil`, `Selesai`, `Diambil`, `Menumpuk`) |
+| `PATCH` | `/api/pesanan/:id/pembayaran` | Mengubah status & metode pembayaran (`Lunas` / `Belum Lunas`, `Tunai` / `QRIS`) |
+| `GET` / `POST` / `PUT` / `DELETE` | `/api/pelanggan` | Manajemen data pelanggan |
+
+### C. AI Assistant (Google Gemini)
+| Method | Endpoint | Deskripsi | Contoh Pengujian Postman |
+| :---: | :--- | :--- | :--- |
+| `POST` | `/api/chat` | Kirim pertanyaan ke Sarah AI | • Valid konteks: `{ "message": "Paket cuci apa saja yang tersedia dan berapa harganya?" }`<br>• Di luar konteks: `{ "message": "Tolong buatkan resep nasi goreng" }`<br>• Input kosong/spasi (`400`): `{ "message": "   " }` atau `{}` |
+| `GET` | `/api/chat/status` | Cek status konfigurasi model Gemini AI | Mengembalikan status kesiapan dan nama model aktif |
+
+---
+
+## 🧪 Pengujian Aplikasi & Load Testing
+
+### 1. Unit & Integration Tests (Vitest)
+```powershell
+# Jalankan seluruh unit & integration tests
+npm test
+
+# Jalankan per kategori atau dengan coverage
+npm run test:unit
+npm run test:integration
+npm run test:coverage
+```
+
+### 2. Load Testing (Uji Beban HTTP)
+Pastikan server sudah berjalan (`npm start`), lalu jalankan pada terminal terpisah:
+```powershell
+# Pengujian default (200 request, concurrency 20 ke /health dan /)
+npm run loadtest
+
+# Atau dengan parameter kustom:
+node scripts/loadTest.js --url=http://localhost:3000 --requests=200 --concurrency=20 --endpoints=/health,/login,/api/status
+```
+Script akan menampilkan tabel hasil berisi `p50`, `p95`, `p99`, `RPS`, dan rekap status HTTP (`2xx`, `3xx`, `4xx`, `5xx`, timeout).
