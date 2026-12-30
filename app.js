@@ -21,9 +21,11 @@ const appConfig = require('./config/appConfig');
 const db = require('./config/database');
 const requestLogger = require('./middlewares/logger');
 const { globalLimiter } = require('./middlewares/rateLimiter');
+const ApiController = require('./controllers/apiController');
 const apiRoutes = require('./routes/apiRoutes');
 const chatRoutes = require('./routes/chat.routes');
 const webRoutes = require('./routes/webRoutes');
+const { startBot } = require('./bot/bot');
 
 // 2. Inisialisasi Express App
 const app = express();
@@ -67,7 +69,11 @@ app.use(requestLogger);
 app.use('/api', globalLimiter);
 
 // 7. Mendaftarkan Routing Aplikasi
-// Endpoint REST API CRUD (/api/status, /api/produk, dll.)
+// Endpoint Monitoring Kesehatan & Kesiapan Server (Week 15)
+app.get('/health', ApiController.getHealth);
+app.get('/ready', ApiController.getReady);
+
+// Endpoint REST API CRUD (/api/status, /api/metrics, /api/produk, dll.)
 app.use('/api', apiRoutes);
 
 // Endpoint AI Assistant Google Gemini (/api/chat) - Tugas Week 9
@@ -117,6 +123,7 @@ if (require.main === module) {
     console.log(`📝  Middleware Logger: AKTIF (GET, POST, PUT, DELETE, Path, Status)`);
     console.log('------------------------------------------------------------------');
     await db.testConnection();
+    startBot();
     console.log('==================================================================\n');
   });
 }

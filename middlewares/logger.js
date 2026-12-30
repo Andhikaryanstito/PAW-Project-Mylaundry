@@ -1,53 +1,71 @@
 /**
- * Middleware Logger HTTP Request
- * Tugas Praktikum PAW - Week 7
- * 
- * Persyaratan:
- * 1. Catat metode HTTP (GET, POST, dll.)
- * 2. Catat path atau endpoint yang diakses
- * 3. Catat status response HTTP (200, 404, dll.)
- * 4. Catat waktu request atau timestamp
- * 5. Log muncul pada terminal / console backend
+ * Middleware Logger HTTP Request & Performance Monitoring
+ * Tugas Praktikum PAW - Week 7 & Week 15
+ *
+ * Mencatat setiap HTTP request secara terstruktur (JSON) dengan:
+ * - X-Request-Id unik pada header respons dan log
+ * - response_time_ms (durasi pemrosesan request)
+ * - HTTP status, method, dan path (tanpa query string sensitif)
+ * - Perekaman metrik p50/p95/p99 & error 5xx ke MetricsService
  */
 
+const crypto = require('crypto');
+const MetricsService = require('../services/metrics.service');
+
+/**
+ * Menghasilkan Request ID unik untuk pelacakan request.
+ * @param {import('express').Request} req
+ * @returns {string}
+ */
+function resolveRequestId(req) {
+  const incoming = req.headers && req.headers['x-request-id'];
+  if (typeof incoming === 'string' && incoming.trim()) {
+    return incoming.trim().slice(0, 64);
+  }
+  return `req-${crypto.randomUUID().slice(0, 8)}`;
+}
+
+/**
+ * Mengambil path request yang aman untuk dicatat di log (menghapus query sensitif).
+ * @param {import('express').Request} req
+ * @returns {string}
+ */
+function getSafeLogPath(req) {
+  const rawUrl = req.originalUrl || req.url || '/';
+  const [pathname] = rawUrl.split('?');
+  return pathname || '/';
+}
+
+/**
+ * Middleware logging terstruktur dan pengukuran performa request.
+ * @param {import('express').Request} req
+ * @param {import('express').Response} res
+ * @param {import('express').NextFunction} next
+ * @returns {void}
+ */
 function requestLogger(req, res, next) {
-  const startTime = Date.now();
-  const requestDate = new Date();
-  
-  // Format timestamp: YYYY-MM-DD HH:mm:ss
-  const pad = (n) => String(n).padStart(2, '0');
-  const timestamp = `${requestDate.getFullYear()}-${pad(requestDate.getMonth() + 1)}-${pad(requestDate.getDate())} ` +
-                    `${pad(requestDate.getHours())}:${pad(requestDate.getMinutes())}:${pad(requestDate.getSeconds())}`;
+  const startNs = process.hrtime.bigint();
+  const requestId = resolveRequestId(req);
 
-  const method = req.method;
-  const url = req.originalUrl || req.url;
+  req.requestId = requestId;
+  res.setHeader('X-Request-Id', requestId);
 
-  // Catat saat response selesai dikirim (finish event) untuk mendapatkan HTTP status code
   res.on('finish', () => {
-    const duration = Date.now() - startTime;
+    const durationMs = Math.round(Number(process.hrtime.bigint() - startNs) / 1e6 * 100) / 100;
     const statusCode = res.statusCode;
 
-    // Kode warna ANSI untuk console terminal agar mudah dibaca dosen / asisten praktikum
-    let statusColor = '\x1b[32m'; // Hijau untuk 2xx
-    if (statusCode >= 500) {
-      statusColor = '\x1b[31m'; // Merah untuk 5xx
-    } else if (statusCode >= 400) {
-      statusColor = '\x1b[33m'; // Kuning untuk 4xx
-    } else if (statusCode >= 300) {
-      statusColor = '\x1b[36m'; // Cyan untuk 3xx
-    }
-    const resetColor = '\x1b[0m';
-    const boldColor = '\x1b[1m';
+    MetricsService.recordRequest(statusCode, durationMs);
 
-    // Format output console log sesuai spesifikasi Tugas Praktikum 7:
-    // [TIMESTAMP] METHOD PATH -> STATUS DURATION
-    console.log(
-      `[${boldColor}${timestamp}${resetColor}] ` +
-      `\x1b[35m${method.padEnd(6)}\x1b[0m ` +
-      `\x1b[37m${url.padEnd(25)}\x1b[0m ` +
-      `Status: ${statusColor}${statusCode}${resetColor} ` +
-      `(${duration}ms)`
-    );
+    const logEntry = {
+      timestamp: new Date().toISOString(),
+      request_id: requestId,
+      method: req.method,
+      path: getSafeLogPath(req),
+      status: statusCode,
+      response_time_ms: durationMs
+    };
+
+    console.log(JSON.stringify(logEntry));
   });
 
   next();
